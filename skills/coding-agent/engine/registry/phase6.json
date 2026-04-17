@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "phase": "6",
+  "name": "execution",
+  "defaultRunMode": "incremental",
+  "reviewVerdicts": ["approved", "revision", "blocked"],
+  "verdictSchema": {
+    "requiredKeys": ["checkpoint_id", "verdict", "summary", "reasons", "target_ref", "next_hint"]
+  },
+  "retryBudgets": { "batch-review": 2 },
+  "terminals": {
+    "blocked": "__BLOCKED__",
+    "complete": "__COMPLETE__",
+    "aborted": "__ABORTED__",
+    "expandedFirstBatch": "__EXPANDED_FIRST_BATCH__"
+  },
+  "resourceGate": { "enabled": true, "envFile": ".env" },
+  "canonicalArtifacts": [],
+  "server": null,
+  "batchesSchema": {
+    "requiredBatchKeys": ["id", "module", "tasks"],
+    "idPattern": "^B\\d+$"
+  },
+  "batchSubgraph": {
+    "execute": {
+      "suffix": "1",
+      "kind": "draft",
+      "name": "execute-batch",
+      "role": "Executor",
+      "executor": "agent",
+      "instructionKey": "execute-batch"
+    },
+    "verify": {
+      "suffix": "2",
+      "kind": "review",
+      "name": "verify-batch",
+      "role": "Verifier",
+      "executor": "agent",
+      "instructionKey": "verify-batch"
+    },
+    "review": {
+      "suffix": "3",
+      "kind": "review",
+      "name": "review-batch",
+      "role": "Code Reviewer",
+      "executor": "agent",
+      "instructionKey": "review-batch"
+    }
+  },
+  "backbone": [
+    {
+      "id": "P6.0",
+      "name": "read-batches",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "description": "Read WBS.md, extract execution batches, and dynamically expand the graph with 3 checkpoints per batch.",
+      "authoritativeInputs": [
+        ".coding-agent/WBS.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/checkpoints.json"
+      ],
+      "transitions": {
+        "success": "__EXPANDED_FIRST_BATCH__"
+      }
+    },
+    {
+      "id": "P6.DONE",
+      "name": "publish-results",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "description": "Final checkpoint after all batches complete. Writes execution summary.",
+      "authoritativeInputs": [],
+      "outputFiles": [
+        "runs/<run_id>/results/P6.DONE/execution-summary.json"
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      }
+    }
+  ]
+}

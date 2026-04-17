@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "phase": "1",
+  "name": "vision",
+  "defaultRunMode": "incremental",
+  "runModes": [
+    "incremental",
+    "clean",
+    "force"
+  ],
+  "legalCheckpointKinds": [
+    "draft",
+    "review",
+    "revise",
+    "verify"
+  ],
+  "legalPublishTargets": [
+    ".coding-agent/VISION.md",
+    ".coding-agent/DEBATE_P1.md"
+  ],
+  "reviewVerdicts": [
+    "approved",
+    "revision",
+    "blocked"
+  ],
+  "verdictSchema": {
+    "requiredKeys": [
+      "checkpoint_id",
+      "verdict",
+      "summary",
+      "reasons",
+      "target_ref",
+      "next_hint"
+    ]
+  },
+  "loopShapes": {
+    "vision-review": "P1.2 revision -> P1.3 -> P1.2"
+  },
+  "eventTypes": [
+    "run_started",
+    "run_resumed",
+    "checkpoint_started",
+    "checkpoint_succeeded",
+    "checkpoint_failed",
+    "checkpoint_blocked",
+    "checkpoint_retried",
+    "artifact_published",
+    "heartbeat",
+    "operator_action",
+    "run_finished"
+  ],
+  "retryBudgets": {
+    "vision-review": 3
+  },
+  "terminals": {
+    "blocked": "__BLOCKED__",
+    "complete": "__COMPLETE__",
+    "aborted": "__ABORTED__"
+  },
+  "canonicalArtifacts": [
+    {
+      "path": ".coding-agent/VISION.md",
+      "type": "file",
+      "publishable": true
+    },
+    {
+      "path": ".coding-agent/DEBATE_P1.md",
+      "type": "file",
+      "publishable": true
+    }
+  ],
+  "debateSections": {
+    "vision-review": "## Vision Review Debate"
+  },
+  "server": null,
+  "backbone": [
+    {
+      "id": "P1.1",
+      "kind": "draft",
+      "name": "draft-vision",
+      "role": "CEO",
+      "executor": "agent",
+      "instructionKey": "draft-vision",
+      "authoritativeInputs": [
+        ".coding-agent/REQUIREMENTS.md",
+        ".coding-agent/PERSONA_RESEARCH.md",
+        ".coding-agent/VALIDATED_REQUIREMENTS.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/VISION.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/VISION.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P1.2"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P1.2",
+      "kind": "review",
+      "name": "review-vision",
+      "role": "PM",
+      "executor": "agent",
+      "instructionKey": "review-vision",
+      "authoritativeInputs": [
+        ".coding-agent/REQUIREMENTS.md",
+        ".coding-agent/PERSONA_RESEARCH.md",
+        ".coding-agent/VALIDATED_REQUIREMENTS.md",
+        "runs/<run_id>/work/VISION.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P1.2/verdict.json",
+        "runs/<run_id>/results/P1.2/debate_section.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/results/P1.2"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "approved": "P1.4",
+        "revision": "P1.3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P1.3",
+      "kind": "revise",
+      "name": "revise-vision",
+      "role": "CEO",
+      "executor": "agent",
+      "instructionKey": "revise-vision",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/VISION.md",
+        ".coding-agent/VALIDATED_REQUIREMENTS.md",
+        "runs/<run_id>/results/P1.2/verdict.json",
+        "runs/<run_id>/results/P1.2/debate_section.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/VISION.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/VISION.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P1.2"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P1.4",
+      "kind": "verify",
+      "name": "publish-vision",
+      "role": "Runner",
+      "executor": "runner",
+      "instructionKey": "publish-vision",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/VISION.md"
+      ],
+      "outputFiles": [],
+      "allowedWritePaths": [],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/VISION.md",
+          "target": ".coding-agent/VISION.md"
+        }
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      },
+      "retryBudget": 0
+    }
+  ]
+}

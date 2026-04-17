@@ -1,0 +1,117 @@
+{
+  "version": 2,
+  "phase": "7",
+  "name": "integration-acceptance-testing",
+  "defaultRunMode": "incremental",
+  "reviewVerdicts": ["approved", "revision", "blocked"],
+  "verdictSchema": {
+    "requiredKeys": ["checkpoint_id", "verdict", "summary", "reasons", "target_ref", "next_hint"]
+  },
+  "terminals": { "blocked": "__BLOCKED__", "complete": "__COMPLETE__", "aborted": "__ABORTED__" },
+  "resourceGate": { "enabled": true, "envFile": ".env" },
+  "canonicalArtifacts": [
+    { "path": ".coding-agent/REVIEW.md", "type": "file", "publishable": true }
+  ],
+  "server": {
+    "command": "node src/server.js",
+    "port": 3098,
+    "readyPath": "/",
+    "startupTimeoutMs": 15000
+  },
+  "backbone": [
+    {
+      "id": "P7.0",
+      "name": "run-all-tests",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "authoritativeInputs": [
+        ".coding-agent/phase7/test-registry.json",
+        ".coding-agent/phase7/run-review.js"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P7.0/review-summary.json"
+      ],
+      "transitions": {
+        "success": "P7.1"
+      }
+    },
+    {
+      "id": "P7.1",
+      "name": "analyze-results",
+      "kind": "review",
+      "role": "QA Lead",
+      "executor": "agent",
+      "instructionKey": "analyze-results",
+      "authoritativeInputs": [
+        "runs/<run_id>/results/P7.0/review-summary.json",
+        ".coding-agent/TEST_PLAN_BACKEND.md",
+        ".coding-agent/TEST_PLAN_FRONTEND.md",
+        ".coding-agent/TEST_PLAN_SECURITY.md",
+        ".coding-agent/TEST_PLAN_E2E.md",
+        ".coding-agent/INTERFACE_CONTRACT.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P7.1/verdict.json",
+        "runs/<run_id>/work/REVIEW.md"
+      ],
+      "transitions": {
+        "approved": "P7.2",
+        "revision": "P7.F1",
+        "blocked": "__BLOCKED__"
+      }
+    },
+    {
+      "id": "P7.F1",
+      "name": "fix-test-failures",
+      "kind": "draft",
+      "role": "Executor",
+      "executor": "agent",
+      "instructionKey": "fix-test-failures",
+      "authoritativeInputs": [
+        "runs/<run_id>/results/P7.1/verdict.json",
+        "runs/<run_id>/work/REVIEW.md",
+        "runs/<run_id>/results/P7.0/review-summary.json",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/SYSTEM_DESIGN.md",
+        ".coding-agent/WBS.md"
+      ],
+      "outputFiles": [],
+      "transitions": {
+        "success": "P7.F2"
+      }
+    },
+    {
+      "id": "P7.F2",
+      "name": "verify-fix",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "authoritativeInputs": [],
+      "outputFiles": [],
+      "transitions": {
+        "success": "P7.0"
+      }
+    },
+    {
+      "id": "P7.2",
+      "name": "publish-review",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/REVIEW.md"
+      ],
+      "outputFiles": [],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/REVIEW.md",
+          "target": ".coding-agent/REVIEW.md"
+        }
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      }
+    }
+  ]
+}

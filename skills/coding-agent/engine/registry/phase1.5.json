@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "phase": "1.5",
+  "name": "persona-story-validation",
+  "defaultRunMode": "incremental",
+  "runModes": [
+    "incremental",
+    "clean",
+    "force"
+  ],
+  "legalCheckpointKinds": [
+    "draft",
+    "review",
+    "revise",
+    "verify"
+  ],
+  "legalPublishTargets": [
+    ".coding-agent/PERSONA_STORIES.md",
+    ".coding-agent/VISION_AMENDMENTS.md"
+  ],
+  "reviewVerdicts": [
+    "approved",
+    "revision",
+    "blocked"
+  ],
+  "verdictSchema": {
+    "requiredKeys": [
+      "checkpoint_id",
+      "verdict",
+      "summary",
+      "reasons",
+      "target_ref",
+      "next_hint"
+    ]
+  },
+  "loopShapes": {
+    "walkthrough": "P1.5.2 revision -> P1.5.3 -> P1.5.2"
+  },
+  "eventTypes": [
+    "run_started",
+    "run_resumed",
+    "checkpoint_started",
+    "checkpoint_succeeded",
+    "checkpoint_failed",
+    "checkpoint_blocked",
+    "checkpoint_retried",
+    "artifact_published",
+    "heartbeat",
+    "operator_action",
+    "run_finished"
+  ],
+  "retryBudgets": {
+    "walkthrough": 3
+  },
+  "terminals": {
+    "blocked": "__BLOCKED__",
+    "complete": "__COMPLETE__",
+    "aborted": "__ABORTED__"
+  },
+  "canonicalArtifacts": [
+    {
+      "path": ".coding-agent/PERSONA_STORIES.md",
+      "type": "file",
+      "publishable": true
+    },
+    {
+      "path": ".coding-agent/VISION_AMENDMENTS.md",
+      "type": "file",
+      "publishable": true
+    }
+  ],
+  "debateSections": {
+    "walkthrough": "## Persona Walkthrough Debate"
+  },
+  "server": null,
+  "backbone": [
+    {
+      "id": "P1.5.1",
+      "kind": "draft",
+      "name": "generate-stories",
+      "role": "Story Designer",
+      "executor": "agent",
+      "instructionKey": "generate-stories",
+      "authoritativeInputs": [
+        ".coding-agent/PERSONA_RESEARCH.md",
+        ".coding-agent/VISION.md",
+        ".coding-agent/VALIDATED_REQUIREMENTS.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/PERSONA_STORIES.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/PERSONA_STORIES.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P1.5.2"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P1.5.2",
+      "kind": "review",
+      "name": "persona-walkthrough",
+      "role": "Persona Panel",
+      "executor": "agent",
+      "instructionKey": "persona-walkthrough",
+      "authoritativeInputs": [
+        ".coding-agent/PERSONA_RESEARCH.md",
+        ".coding-agent/VISION.md",
+        "runs/<run_id>/work/PERSONA_STORIES.md",
+        ".coding-agent/VALIDATED_REQUIREMENTS.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P1.5.2/verdict.json",
+        "runs/<run_id>/results/P1.5.2/debate_section.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/results/P1.5.2"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "approved": "P1.5.4",
+        "revision": "P1.5.3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P1.5.3",
+      "kind": "revise",
+      "name": "revise-stories",
+      "role": "Story Designer",
+      "executor": "agent",
+      "instructionKey": "revise-stories",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/PERSONA_STORIES.md",
+        "runs/<run_id>/results/P1.5.2/verdict.json",
+        "runs/<run_id>/results/P1.5.2/debate_section.md",
+        ".coding-agent/VISION.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/PERSONA_STORIES.md",
+        "runs/<run_id>/work/VISION_AMENDMENTS.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/PERSONA_STORIES.md",
+        "runs/<run_id>/work/VISION_AMENDMENTS.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P1.5.2"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P1.5.4",
+      "kind": "verify",
+      "name": "publish-stories",
+      "role": "Runner",
+      "executor": "runner",
+      "instructionKey": "publish-stories",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/PERSONA_STORIES.md",
+        "runs/<run_id>/work/VISION_AMENDMENTS.md"
+      ],
+      "outputFiles": [],
+      "allowedWritePaths": [],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/PERSONA_STORIES.md",
+          "target": ".coding-agent/PERSONA_STORIES.md"
+        },
+        {
+          "source": "runs/<run_id>/work/VISION_AMENDMENTS.md",
+          "target": ".coding-agent/VISION_AMENDMENTS.md"
+        }
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      },
+      "retryBudget": 0
+    }
+  ]
+}

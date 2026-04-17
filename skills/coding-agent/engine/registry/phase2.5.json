@@ -1,0 +1,359 @@
+{
+  "version": 1,
+  "phase": "2.5",
+  "name": "interface-contract",
+  "defaultRunMode": "incremental",
+  "heartbeatSeconds": 30,
+  "runModes": [
+    "incremental",
+    "clean",
+    "force"
+  ],
+  "legalCheckpointKinds": [
+    "draft",
+    "review",
+    "revise",
+    "verify"
+  ],
+  "legalPublishTargets": [
+    ".coding-agent/INTERFACE_CONTRACT.md",
+    ".coding-agent/DEBATE_P2.5.md"
+  ],
+  "reviewVerdicts": [
+    "approved",
+    "revision",
+    "blocked"
+  ],
+  "verdictSchema": {
+    "requiredKeys": [
+      "checkpoint_id",
+      "verdict",
+      "summary",
+      "reasons",
+      "target_ref",
+      "next_hint"
+    ]
+  },
+  "loopShapes": {
+    "feRequirements": "P2.5.2 revision -> P2.5.3 -> P2.5.2",
+    "beFeasibility": "P2.5.5 revision -> P2.5.6 -> P2.5.5",
+    "contract": "P2.5.8 revision -> P2.5.9 -> P2.5.8"
+  },
+  "eventTypes": [
+    "run_started",
+    "run_resumed",
+    "checkpoint_started",
+    "checkpoint_succeeded",
+    "checkpoint_failed",
+    "checkpoint_blocked",
+    "checkpoint_retried",
+    "artifact_published",
+    "heartbeat",
+    "operator_action",
+    "run_finished"
+  ],
+  "terminals": {
+    "blocked": "__BLOCKED__",
+    "complete": "__COMPLETE__",
+    "aborted": "__ABORTED__"
+  },
+  "canonicalArtifacts": [
+    {
+      "path": ".coding-agent/INTERFACE_CONTRACT.md",
+      "type": "file",
+      "publishable": true
+    },
+    {
+      "path": ".coding-agent/DEBATE_P2.5.md",
+      "type": "file",
+      "publishable": true
+    }
+  ],
+  "debateSections": {
+    "feRequirements": "## Frontend Requirements Debate",
+    "beFeasibility": "## Backend Feasibility Debate",
+    "contract": "## Contract Formalization Debate"
+  },
+  "retryBudgets": {
+    "feRequirements": 3,
+    "beFeasibility": 3,
+    "contract": 2
+  },
+  "backbone": [
+    {
+      "id": "P2.5.1",
+      "kind": "draft",
+      "name": "fe-draft-requirements",
+      "role": "FE Lead",
+      "executor": "agent",
+      "instructionKey": "fe-draft-requirements",
+      "authoritativeInputs": [
+        ".coding-agent/SYSTEM_DESIGN.md",
+        ".coding-agent/VISION.md",
+        ".coding-agent/PERSONA_RESEARCH.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/fe-requirements.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/fe-requirements.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P2.5.2"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.5.2",
+      "kind": "review",
+      "name": "be-challenge-fe",
+      "role": "BE Lead",
+      "executor": "agent",
+      "instructionKey": "be-challenge-fe",
+      "authoritativeInputs": [
+        ".coding-agent/SYSTEM_DESIGN.md",
+        "runs/<run_id>/work/fe-requirements.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P2.5.2/verdict.json",
+        "runs/<run_id>/results/P2.5.2/debate_section.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/results/P2.5.2"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/DEBATE_P2.5.md",
+          "target": ".coding-agent/DEBATE_P2.5.md"
+        }
+      ],
+      "transitions": {
+        "approved": "P2.5.4",
+        "revision": "P2.5.3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P2.5.3",
+      "kind": "revise",
+      "name": "fe-revise-requirements",
+      "role": "FE Lead",
+      "executor": "agent",
+      "instructionKey": "fe-revise-requirements",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/fe-requirements.md",
+        "runs/<run_id>/results/P2.5.2/verdict.json",
+        "runs/<run_id>/results/P2.5.2/debate_section.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/fe-requirements.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/fe-requirements.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P2.5.2"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.5.4",
+      "kind": "draft",
+      "name": "be-draft-feasibility",
+      "role": "BE Lead",
+      "executor": "agent",
+      "instructionKey": "be-draft-feasibility",
+      "authoritativeInputs": [
+        ".coding-agent/SYSTEM_DESIGN.md",
+        "runs/<run_id>/work/fe-requirements.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/be-feasibility.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/be-feasibility.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P2.5.5"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.5.5",
+      "kind": "review",
+      "name": "fe-challenge-be",
+      "role": "FE Lead",
+      "executor": "agent",
+      "instructionKey": "fe-challenge-be",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/fe-requirements.md",
+        "runs/<run_id>/work/be-feasibility.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P2.5.5/verdict.json",
+        "runs/<run_id>/results/P2.5.5/debate_section.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/results/P2.5.5"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/DEBATE_P2.5.md",
+          "target": ".coding-agent/DEBATE_P2.5.md"
+        }
+      ],
+      "transitions": {
+        "approved": "P2.5.7",
+        "revision": "P2.5.6",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P2.5.6",
+      "kind": "revise",
+      "name": "be-revise-feasibility",
+      "role": "BE Lead",
+      "executor": "agent",
+      "instructionKey": "be-revise-feasibility",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/be-feasibility.md",
+        "runs/<run_id>/results/P2.5.5/verdict.json",
+        "runs/<run_id>/results/P2.5.5/debate_section.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/be-feasibility.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/be-feasibility.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P2.5.5"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.5.7",
+      "kind": "draft",
+      "name": "draft-contract",
+      "role": "Architect",
+      "executor": "agent",
+      "instructionKey": "draft-contract",
+      "authoritativeInputs": [
+        ".coding-agent/SYSTEM_DESIGN.md",
+        "runs/<run_id>/work/fe-requirements.md",
+        "runs/<run_id>/work/be-feasibility.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/INTERFACE_CONTRACT.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/INTERFACE_CONTRACT.md"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/INTERFACE_CONTRACT.md",
+          "target": ".coding-agent/INTERFACE_CONTRACT.md"
+        }
+      ],
+      "transitions": {
+        "success": "P2.5.8"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.5.8",
+      "kind": "review",
+      "name": "review-completeness",
+      "role": "QA Lead",
+      "executor": "agent",
+      "instructionKey": "review-completeness",
+      "authoritativeInputs": [
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/VISION.md",
+        ".coding-agent/SYSTEM_DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P2.5.8/verdict.json",
+        "runs/<run_id>/results/P2.5.8/debate_section.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/results/P2.5.8"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/DEBATE_P2.5.md",
+          "target": ".coding-agent/DEBATE_P2.5.md"
+        }
+      ],
+      "transitions": {
+        "approved": "P2.5.10",
+        "revision": "P2.5.9",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 2
+    },
+    {
+      "id": "P2.5.9",
+      "kind": "revise",
+      "name": "revise-contract",
+      "role": "Architect",
+      "executor": "agent",
+      "instructionKey": "revise-contract",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/INTERFACE_CONTRACT.md",
+        "runs/<run_id>/results/P2.5.8/verdict.json",
+        "runs/<run_id>/results/P2.5.8/debate_section.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/INTERFACE_CONTRACT.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/INTERFACE_CONTRACT.md"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/INTERFACE_CONTRACT.md",
+          "target": ".coding-agent/INTERFACE_CONTRACT.md"
+        }
+      ],
+      "transitions": {
+        "success": "P2.5.8"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.5.10",
+      "kind": "verify",
+      "name": "publish-contract",
+      "role": "Runner",
+      "executor": "runner",
+      "instructionKey": "publish-contract",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/INTERFACE_CONTRACT.md",
+        "runs/<run_id>/work/DEBATE_P2.5.md"
+      ],
+      "outputFiles": [],
+      "allowedWritePaths": [],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/INTERFACE_CONTRACT.md",
+          "target": ".coding-agent/INTERFACE_CONTRACT.md"
+        },
+        {
+          "source": "runs/<run_id>/work/DEBATE_P2.5.md",
+          "target": ".coding-agent/DEBATE_P2.5.md"
+        }
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      },
+      "retryBudget": 0
+    }
+  ]
+}

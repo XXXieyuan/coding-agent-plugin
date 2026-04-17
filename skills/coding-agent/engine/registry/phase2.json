@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "phase": "2",
+  "name": "system-design",
+  "defaultRunMode": "incremental",
+  "runModes": [
+    "incremental",
+    "clean",
+    "force"
+  ],
+  "legalCheckpointKinds": [
+    "draft",
+    "review",
+    "revise",
+    "verify"
+  ],
+  "legalPublishTargets": [
+    ".coding-agent/SYSTEM_DESIGN.md",
+    ".coding-agent/DEBATE_P2.md"
+  ],
+  "reviewVerdicts": [
+    "approved",
+    "revision",
+    "blocked"
+  ],
+  "verdictSchema": {
+    "requiredKeys": [
+      "checkpoint_id",
+      "verdict",
+      "summary",
+      "reasons",
+      "target_ref",
+      "next_hint"
+    ]
+  },
+  "loopShapes": {
+    "pragmatist-review": "P2.2 revision -> P2.3 -> P2.2",
+    "security-review": "P2.4 revision -> P2.5 -> P2.4"
+  },
+  "eventTypes": [
+    "run_started",
+    "run_resumed",
+    "checkpoint_started",
+    "checkpoint_succeeded",
+    "checkpoint_failed",
+    "checkpoint_blocked",
+    "checkpoint_retried",
+    "artifact_published",
+    "heartbeat",
+    "operator_action",
+    "run_finished"
+  ],
+  "retryBudgets": {
+    "pragmatist-review": 3,
+    "security-review": 3
+  },
+  "terminals": {
+    "blocked": "__BLOCKED__",
+    "complete": "__COMPLETE__",
+    "aborted": "__ABORTED__"
+  },
+  "canonicalArtifacts": [
+    {
+      "path": ".coding-agent/SYSTEM_DESIGN.md",
+      "type": "file",
+      "publishable": true
+    },
+    {
+      "path": ".coding-agent/DEBATE_P2.md",
+      "type": "file",
+      "publishable": true
+    }
+  ],
+  "debateSections": {
+    "pragmatist-review": "## Pragmatist Review Debate",
+    "security-review": "## Security Review Debate"
+  },
+  "server": null,
+  "backbone": [
+    {
+      "id": "P2.1",
+      "kind": "draft",
+      "name": "draft-system-design",
+      "role": "Architect",
+      "executor": "agent",
+      "instructionKey": "draft-system-design",
+      "authoritativeInputs": [
+        ".coding-agent/VISION.md",
+        ".coding-agent/PERSONA_STORIES.md",
+        ".coding-agent/VISION_AMENDMENTS.md",
+        ".coding-agent/REQUIREMENTS.md",
+        ".coding-agent/PERSONA_RESEARCH.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P2.2"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.2",
+      "kind": "review",
+      "name": "pragmatist-review",
+      "role": "Engineering Pragmatist",
+      "executor": "agent",
+      "instructionKey": "pragmatist-review",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md",
+        ".coding-agent/VISION.md",
+        ".coding-agent/PERSONA_STORIES.md",
+        ".coding-agent/VALIDATED_REQUIREMENTS.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P2.2/verdict.json",
+        "runs/<run_id>/results/P2.2/debate_section.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/results/P2.2"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "approved": "P2.4",
+        "revision": "P2.3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P2.3",
+      "kind": "revise",
+      "name": "revise-for-simplicity",
+      "role": "Architect",
+      "executor": "agent",
+      "instructionKey": "revise-for-simplicity",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md",
+        ".coding-agent/VISION.md",
+        "runs/<run_id>/results/P2.2/verdict.json",
+        "runs/<run_id>/results/P2.2/debate_section.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P2.2"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.4",
+      "kind": "review",
+      "name": "security-review",
+      "role": "Security Lead",
+      "executor": "agent",
+      "instructionKey": "security-review",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md",
+        ".coding-agent/VISION.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P2.4/verdict.json",
+        "runs/<run_id>/results/P2.4/debate_section.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/results/P2.4"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "approved": "P2.6",
+        "revision": "P2.5",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P2.5",
+      "kind": "revise",
+      "name": "revise-for-security",
+      "role": "Architect",
+      "executor": "agent",
+      "instructionKey": "revise-for-security",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md",
+        "runs/<run_id>/results/P2.4/verdict.json",
+        "runs/<run_id>/results/P2.4/debate_section.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md"
+      ],
+      "allowedWritePaths": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P2.4"
+      },
+      "retryBudget": 0
+    },
+    {
+      "id": "P2.6",
+      "kind": "verify",
+      "name": "publish-design",
+      "role": "Runner",
+      "executor": "runner",
+      "instructionKey": "publish-design",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/SYSTEM_DESIGN.md"
+      ],
+      "outputFiles": [],
+      "allowedWritePaths": [],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/SYSTEM_DESIGN.md",
+          "target": ".coding-agent/SYSTEM_DESIGN.md"
+        }
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      },
+      "retryBudget": 0
+    }
+  ]
+}

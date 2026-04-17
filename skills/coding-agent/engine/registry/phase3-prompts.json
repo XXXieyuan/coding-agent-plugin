@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "phase": 3,
+  "description": "Phase 3 prompt registry: UI mockup generation, review, and revision pipeline.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is 'blocked', stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions.",
+      "If you need API data not listed in INTERFACE_CONTRACT.md, write a JSON array of amendments to the file 'contract-amendments.json' in the SAME directory as your main output file. Each amendment: {\"proposedBy\": \"<your checkpoint id>\", \"type\": \"new-endpoint|new-field|shape-change\", \"endpoint\": \"<method path>\", \"field\": \"<field name>\", \"reason\": \"<why needed>\"}. Continue your design using the proposed interface — amendments will be reviewed in Phase 3.5."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "init-project-context": {
+      "goal": "Extract frontend UI constraints from INTERFACE_CONTRACT.md into a structured project overlay.",
+      "taskBody": [
+        "Read INTERFACE_CONTRACT.md and identify every frontend-visible requirement.",
+        "Catalog all API endpoints, their request/response schemas, and which UI pages or components consume them.",
+        "Identify all user-visible fields in response schemas and map them to the appropriate page or component.",
+        "Extract pagination, filtering, sorting, and error response patterns that affect UI behavior.",
+        "Output a prompts-project.json file with the extend schema that overlays project-specific constraints onto generic phase 3 instructions."
+      ],
+      "outputContract": [
+        "A JSON file (prompts-project.json) matching the extend schema.",
+        "Must include projectName, sourceArtifact, and extend object.",
+        "The extend object maps instruction keys to field-level arrays of project-specific items.",
+        "Every FE-visible endpoint and response field from INTERFACE_CONTRACT.md must appear in at least one extend entry."
+      ],
+      "outputExample": {
+        "projectName": "{{projectName}}",
+        "sourceArtifact": "INTERFACE_CONTRACT.md",
+        "extend": {
+          "draft-design": {
+            "requiredSections": [
+              "Additional section or mustCover items derived from INTERFACE_CONTRACT.md endpoints"
+            ]
+          },
+          "review-skeleton": {
+            "checklist": [
+              "Project-specific upstream cross-check items derived from contract"
+            ]
+          }
+        }
+      }
+    },
+    "draft-design": {
+      "goal": "Produce a comprehensive UI design document for the page described in the authoritative inputs.",
+      "taskBody": [
+        "Read the vision document, system design, and page plan entry for {{pageId}}.",
+        "Produce a structured design document covering layout, components, interactions, and visual style.",
+        "Reference the established design system (colors, typography, spacing) from the vision document.",
+        "Ensure every user flow described in the page plan is represented in the design.",
+        "Include responsive breakpoint notes for mobile (375px), tablet (768px), and desktop (1440px).",
+        "Write the document in Markdown format."
+      ],
+      "requiredSections": [
+        {
+          "title": "Page Overview",
+          "mustCover": [
+            "purpose",
+            "primary user goal",
+            "entry points",
+            "exit points"
+          ]
+        },
+        {
+          "title": "Layout Structure",
+          "mustCover": [
+            "grid system",
+            "content hierarchy",
+            "spacing rhythm",
+            "responsive breakpoints"
+          ]
+        },
+        {
+          "title": "Component Inventory",
+          "mustCover": [
+            "component names",
+            "props and variants",
+            "states (default, hover, active, disabled)",
+            "content slots"
+          ]
+        },
+        {
+          "title": "Interaction Design",
+          "mustCover": [
+            "click targets",
+            "keyboard navigation",
+            "loading states",
+            "error states",
+            "empty states"
+          ]
+        },
+        {
+          "title": "Visual Specification",
+          "mustCover": [
+            "color tokens used",
+            "typography scale",
+            "icon set references",
+            "elevation and shadows"
+          ]
+        },
+        {
+          "title": "Accessibility Notes",
+          "mustCover": [
+            "ARIA roles",
+            "focus order",
+            "contrast ratios",
+            "screen reader announcements"
+          ]
+        }
+      ],
+      "outputContract": [
+        "A single Markdown file written to the declared output path.",
+        "Every required section must be present with all mustCover topics addressed.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "review-skeleton": {
+      "goal": "Review the design document for completeness, correctness, and adherence to the design system.",
+      "taskBody": [
+        "Read the design document produced by the draft-design checkpoint.",
+        "Evaluate each checklist item and record pass or fail.",
+        "If any item fails, provide specific, actionable feedback explaining what must change.",
+        "Produce a verdict: approved, revision, or blocked."
+      ],
+      "checklist": [
+        "All six required sections are present and non-empty.",
+        "Every mustCover topic within each section is substantively addressed (not just mentioned).",
+        "Color tokens, typography, and spacing values are consistent with the design system.",
+        "Responsive breakpoints are specified for all three targets (mobile, tablet, desktop).",
+        "Interaction states (loading, error, empty) are defined for every dynamic component.",
+        "Accessibility requirements (ARIA, focus order, contrast) are concrete and testable.",
+        "UPSTREAM CROSS-CHECK: Every persona in PERSONA_RESEARCH.md has their primary UI needs addressed in a specific page or component. Cite the persona name and the page/component that serves them.",
+        "UPSTREAM CROSS-CHECK: Every Tier 1 feature in VISION.md is represented by a concrete UI element in DESIGN.md. List each Tier 1 feature and the component/page that implements it.",
+        "UPSTREAM CROSS-CHECK: Every API endpoint in INTERFACE_CONTRACT.md has a corresponding UI component that consumes its data.",
+        "UPSTREAM CROSS-CHECK: Every user-visible field in INTERFACE_CONTRACT.md response schemas is displayed in the appropriate page/component."
+      ],
+      "reasonDimensions": [
+        "completeness",
+        "consistency",
+        "specificity",
+        "accessibility",
+        "responsiveness",
+        "feasibility",
+        "upstream-persona-alignment",
+        "upstream-feature-coverage"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All checklist items pass.",
+          "No critical gaps in any required section."
+        ],
+        "revision": [
+          "One or more checklist items fail but the issues are fixable without restructuring.",
+          "The overall design direction is sound."
+        ],
+        "blocked": [
+          "Fundamental structural problems that require a complete redesign.",
+          "The design contradicts the vision or system design in a way that cannot be patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: verdict, reasons (array of {dimension, pass, detail}), summary.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array."
+      ],
+      "outputExample": {
+        "verdict": "revision",
+        "summary": "Design is mostly complete but accessibility section lacks concrete ARIA role assignments.",
+        "reasons": [
+          {
+            "dimension": "completeness",
+            "pass": true,
+            "detail": "All six sections present."
+          },
+          {
+            "dimension": "consistency",
+            "pass": true,
+            "detail": "Color tokens match design system."
+          },
+          {
+            "dimension": "specificity",
+            "pass": true,
+            "detail": "Component props are well-defined."
+          },
+          {
+            "dimension": "accessibility",
+            "pass": false,
+            "detail": "ARIA roles listed generically; need specific role assignments per component."
+          },
+          {
+            "dimension": "responsiveness",
+            "pass": true,
+            "detail": "All three breakpoints covered."
+          },
+          {
+            "dimension": "feasibility",
+            "pass": true,
+            "detail": "All components are implementable with standard web tech."
+          }
+        ]
+      }
+    },
+    "revise-design": {
+      "goal": "Revise the design document to address all feedback from the review.",
+      "taskBody": [
+        "Read the review verdict and the original design document.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Do not alter sections or content that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any section that received a pass verdict.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve all component names, props, and variant definitions unless the review explicitly requests changes.",
+        "Keep the same responsive breakpoint targets; only update the content within them if flagged."
+      ],
+      "outputContract": [
+        "A revised Markdown file at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced."
+      ]
+    },
+    "page-plan": {
+      "goal": "Produce a page plan that enumerates every page to be mocked up, with metadata for downstream checkpoints.",
+      "taskBody": [
+        "Read the vision document and system design to identify all distinct pages.",
+        "For each page, assign an id, title, filename, aspect ratio, summary, and primary flow.",
+        "Order pages by logical user journey (landing first, auth near the end).",
+        "Write the plan as a JSON file matching the output contract."
+      ],
+      "outputContract": [
+        "A JSON file with a top-level 'pages' array.",
+        "Each entry must have: id (kebab-case), title, filename (NN-slug.png), aspectRatio, summary, primaryFlow.",
+        "IDs must be unique across the array.",
+        "Filenames must be zero-padded and ordered to match array position."
+      ],
+      "outputExample": {
+        "pages": [
+          {
+            "id": "landing-home",
+            "title": "Landing Home",
+            "filename": "01-landing-home.png",
+            "aspectRatio": "16:9",
+            "summary": "Browse-first entry point with hero messaging, search inputs, and aggregated job listings.",
+            "primaryFlow": "Search by keyword and location, browse featured job cards, click through to detail."
+          }
+        ]
+      }
+    },
+    "generate-mockup": {
+      "goal": "Generate an image-generation prompt that will produce a high-fidelity UI mockup for the specified page.",
+      "taskBody": [
+        "Read the approved design document and page plan entry for {{pageId}} ({{pageTitle}}).",
+        "Compose a detailed image-generation prompt following the prompt recipe rules.",
+        "The prompt must produce a {{pageAspectRatio}} desktop-viewport mockup at 1440px wide.",
+        "Write the prompt and metadata to a JSON request file at the declared output path."
+      ],
+      "promptRecipe": [
+        "Open with the artifact type: 'A polished, high-fidelity web application mockup'.",
+        "State the page name and application name in the first sentence.",
+        "Specify exact hex color codes for every color used (background, text, borders, accents).",
+        "Specify font family (Inter), exact sizes in px, and weight names (regular, medium, semibold).",
+        "Describe layout top-to-bottom, left-to-right, with explicit pixel dimensions and spacing.",
+        "Include realistic sample data (names, numbers, dates) rather than lorem ipsum.",
+        "End with viewport dimensions and overall aesthetic description."
+      ],
+      "antiGoals": [
+        "Do not use placeholder text like 'lorem ipsum' or 'placeholder'.",
+        "Do not reference external image URLs or assets that do not exist.",
+        "Do not include instructions to the image model (e.g., 'make it look nice'); be specific.",
+        "Do not exceed 2000 words in the prompt.",
+        "Do not specify multiple pages in a single prompt; one page per request.",
+        "Do not include mobile or tablet layouts; desktop only."
+      ],
+      "outputContract": [
+        "A JSON file with fields: pageId, prompt (string), aspectRatio.",
+        "The prompt field must be a single string (no nested objects).",
+        "aspectRatio must match the page plan entry for {{pageId}}."
+      ],
+      "outputExample": {
+        "pageId": "{{pageId}}",
+        "prompt": "A polished, high-fidelity web application mockup of the {{pageTitle}} page for '{{projectName}}'...",
+        "aspectRatio": "{{pageAspectRatio}}"
+      }
+    },
+    "review-mockup": {
+      "goal": "Review the generated mockup image against the approved design document and prompt request.",
+      "taskBody": [
+        "Load the mockup image from {{latestDraftPath}}.",
+        "Compare it against the design document and the generation prompt.",
+        "Evaluate each checklist item and determine pass or fail.",
+        "Produce a verdict: approved, revision, or blocked."
+      ],
+      "checklist": [
+        "The mockup matches the page layout described in the design document (header, content sections, footer).",
+        "Color usage matches specified hex tokens within reasonable rendering tolerance.",
+        "Typography hierarchy is visually consistent with specified sizes and weights.",
+        "All required UI components are present and correctly positioned.",
+        "Sample data is realistic and contextually appropriate (no lorem ipsum, no placeholder images).",
+        "The overall visual quality is professional and free of obvious rendering artifacts."
+      ],
+      "reasonDimensions": [
+        "layout-fidelity",
+        "color-accuracy",
+        "typography-consistency",
+        "component-completeness",
+        "data-realism",
+        "visual-quality"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All checklist items pass.",
+          "The mockup is ready for development handoff without modifications."
+        ],
+        "revision": [
+          "Minor issues with color, spacing, or missing elements that can be fixed by regenerating with an adjusted prompt.",
+          "The overall composition and layout are correct."
+        ],
+        "blocked": [
+          "The mockup is fundamentally wrong (wrong page, completely broken layout, unreadable text).",
+          "Regeneration with a prompt tweak is unlikely to fix the issue; the design document itself may need revision."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: verdict, reasons (array of {dimension, pass, detail}), summary.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array."
+      ],
+      "outputExample": {
+        "verdict": "approved",
+        "summary": "Mockup accurately reflects the design document. All components present, colors and typography match spec.",
+        "reasons": [
+          {
+            "dimension": "layout-fidelity",
+            "pass": true,
+            "detail": "Header, hero, content sections, and footer match design."
+          },
+          {
+            "dimension": "color-accuracy",
+            "pass": true,
+            "detail": "Primary blue, background grey, and text colors match hex values."
+          },
+          {
+            "dimension": "typography-consistency",
+            "pass": true,
+            "detail": "Heading and body text sizes visually match spec."
+          },
+          {
+            "dimension": "component-completeness",
+            "pass": true,
+            "detail": "All specified components are present."
+          },
+          {
+            "dimension": "data-realism",
+            "pass": true,
+            "detail": "Sample job titles, companies, and locations are realistic."
+          },
+          {
+            "dimension": "visual-quality",
+            "pass": true,
+            "detail": "Clean rendering with no artifacts."
+          }
+        ]
+      }
+    },
+    "revise-mockup": {
+      "goal": "Revise the image-generation prompt to fix issues identified in the mockup review.",
+      "taskBody": [
+        "Read the review verdict to identify which aspects of the mockup failed.",
+        "Read the original generation prompt from the request file.",
+        "Adjust the prompt to fix the identified issues while preserving everything that passed.",
+        "Write the revised prompt and metadata to the declared output path."
+      ],
+      "promptRecipe": [
+        "Start from the original prompt and make targeted edits, not a full rewrite.",
+        "For color issues, double-check hex values against the design document.",
+        "For missing components, add explicit descriptions with position and dimensions.",
+        "For typography issues, restate font sizes and weights more precisely.",
+        "For layout issues, add explicit pixel positioning or ordering instructions.",
+        "For data realism issues, replace problematic placeholder text with specific sample data.",
+        "Append a note referencing the previous attempt to guide the image model."
+      ],
+      "antiGoals": [
+        "Do not remove content from the prompt that was working correctly.",
+        "Do not change the page identity, viewport size, or aspect ratio.",
+        "Do not introduce new design elements not in the approved design document.",
+        "Do not exceed 2500 words in the revised prompt.",
+        "Do not include instructions directed at the image model (e.g., 'try harder').",
+        "Do not reference the review verdict directly in the prompt text."
+      ],
+      "outputContract": [
+        "A JSON file with fields: pageId, prompt (string), aspectRatio, referenceImage (path to previous attempt).",
+        "The prompt must address every failed item from the review.",
+        "aspectRatio must remain unchanged from the original request."
+      ],
+      "outputExample": {
+        "pageId": "{{pageId}}",
+        "prompt": "A polished, high-fidelity web application mockup of the {{pageTitle}} page for '{{projectName}}'...",
+        "aspectRatio": "{{pageAspectRatio}}",
+        "referenceImage": "{{latestDraftPath}}"
+      }
+    },
+    "holistic-review": {
+      "goal": "Perform a cross-page holistic review of all approved mockups to ensure visual consistency and design system coherence.",
+      "taskBody": [
+        "Load every approved mockup image from the approved directory.",
+        "Compare all pages against each other for visual consistency.",
+        "Evaluate each checklist item across the full set of mockups.",
+        "Produce a verdict: approved (ship the set), revision (specific pages need rework), or blocked (systemic issues)."
+      ],
+      "checklist": [
+        "Navigation bar is visually identical across all pages that include it (position, height, colors, links).",
+        "Color palette usage is consistent: primary, secondary, background, and text colors match across all pages.",
+        "Typography scale is uniform: same heading sizes, body text sizes, and font weights on every page.",
+        "Spacing and padding rhythm is consistent: cards, sections, and margins use the same spacing scale.",
+        "Interactive element styling is uniform: buttons, inputs, links, and tags look the same across pages.",
+        "Page transitions feel cohesive: a user navigating between pages would perceive a single application.",
+        "Empty, loading, and error state patterns are consistent where applicable."
+      ],
+      "reasonDimensions": [
+        "navigation-consistency",
+        "color-consistency",
+        "typography-consistency",
+        "spacing-consistency",
+        "component-consistency",
+        "flow-cohesion",
+        "state-consistency"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All checklist items pass across the full page set.",
+          "The mockup set is ready for development handoff as a cohesive design."
+        ],
+        "revision": [
+          "One or more pages have minor inconsistencies that can be fixed by regenerating specific mockups.",
+          "The overall design system is sound but individual pages deviate."
+        ],
+        "blocked": [
+          "Systemic inconsistencies that indicate the design system itself needs revision.",
+          "More than half the pages would need regeneration to achieve consistency."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: verdict, reasons (array of {dimension, pass, detail, affectedPages}), summary.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array.",
+        "Each reason must include an affectedPages array listing page IDs with issues (empty if pass)."
+      ],
+      "outputExample": {
+        "verdict": "approved",
+        "summary": "All mockups are visually consistent. Navigation, colors, typography, and component styles are uniform across the set.",
+        "reasons": [
+          {
+            "dimension": "navigation-consistency",
+            "pass": true,
+            "detail": "Nav bar identical on all pages that include it.",
+            "affectedPages": []
+          },
+          {
+            "dimension": "color-consistency",
+            "pass": true,
+            "detail": "Primary and background colors used consistently.",
+            "affectedPages": []
+          },
+          {
+            "dimension": "typography-consistency",
+            "pass": true,
+            "detail": "Inter font family with consistent size scale across all pages.",
+            "affectedPages": []
+          },
+          {
+            "dimension": "spacing-consistency",
+            "pass": true,
+            "detail": "8px grid spacing rhythm maintained.",
+            "affectedPages": []
+          },
+          {
+            "dimension": "component-consistency",
+            "pass": true,
+            "detail": "Buttons, inputs, cards, and tags styled identically.",
+            "affectedPages": []
+          },
+          {
+            "dimension": "flow-cohesion",
+            "pass": true,
+            "detail": "Page transitions feel like a single application.",
+            "affectedPages": []
+          },
+          {
+            "dimension": "state-consistency",
+            "pass": true,
+            "detail": "Loading and empty states follow the same pattern.",
+            "affectedPages": []
+          }
+        ]
+      }
+    }
+  }
+}

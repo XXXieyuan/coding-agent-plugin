@@ -1,0 +1,8 @@
+{
+  "name": "coding-agent",
+  "version": "1.0.0",
+  "description": "Multi-track coding orchestrator for substantial build, refactor, review, or bugfix work. Routes tasks through product/backend/tooling/patch tracks with expert debate, WBS planning, and review loops.",
+  "author": {
+    "name": "XXXieyuan"
+  }
+}

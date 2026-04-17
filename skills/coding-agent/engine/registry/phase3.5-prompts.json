@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "phase": "3.5",
+  "description": "Phase 3.5 prompt registry: contract reconciliation pipeline for amendments proposed during UI design.",
+
+  "instructions": {
+    "be-review-amendments": {
+      "goal": "Review contract amendments proposed during Phase 3 UI design.",
+      "taskBody": [
+        "Read INTERFACE_CONTRACT.md, amendment-summary.md, and SYSTEM_DESIGN.md.",
+        "For each proposed amendment, evaluate feasibility against the system design.",
+        "Assign a verdict per amendment: accepted (can add as-is), modified (can add with shape change), or rejected (not feasible or unnecessary).",
+        "For modified amendments, specify the required shape change and rationale.",
+        "For rejected amendments, explain why the amendment is not feasible or unnecessary.",
+        "Write the consolidated verdict to verdict.json."
+      ],
+      "checklist": [
+        "For each amendment, verify that the proposed data model change is supported by existing tables or can be added without breaking migrations.",
+        "For each amendment, assess performance impact — will the new endpoint or field require expensive queries, joins, or full-table scans?",
+        "For each amendment, check auth implications — does the new endpoint require new permission checks, role gates, or session handling?"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All amendments have been evaluated and addressed (accepted, modified, or rejected).",
+          "No outstanding questions or ambiguities remain."
+        ],
+        "revision": [
+          "Frontend needs to adjust UI plans for one or more rejected or modified amendments.",
+          "The backend verdict is clear enough for Frontend Lead to act on."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: verdict, amendments (array of {id, proposedBy, type, endpoint, status, reason, modifiedShape?}), summary.",
+        "Verdict must be one of: approved, revision.",
+        "Every amendment from amendment-summary.md must appear in the amendments array.",
+        "Each amendment status must be one of: accepted, modified, rejected."
+      ]
+    },
+
+    "fe-acknowledge": {
+      "goal": "Acknowledge backend verdict on amendments. Adjust UI design for rejected items.",
+      "taskBody": [
+        "Read verdict.json produced by the Backend Lead.",
+        "For each rejected amendment, describe how the UI will function without the requested API data.",
+        "For each modified amendment, confirm that the modified response shape works for the intended UI component or describe what additional adjustment is needed.",
+        "For each accepted amendment, acknowledge receipt — no further action needed.",
+        "Write the resolution to amendment-resolution.json.",
+        "If all items are resolved, transition to update-contract. If further backend discussion is needed for any modified item, transition back to be-review-amendments."
+      ],
+      "outputContract": [
+        "A JSON file (amendment-resolution.json) with fields: resolved (boolean), amendments (array of {id, status, resolution, uiAdjustment?}), summary.",
+        "Each amendment from verdict.json must appear in the amendments array.",
+        "For rejected amendments, resolution must describe the fallback UI approach.",
+        "For modified amendments, resolution must confirm or flag the modified shape.",
+        "resolved must be true if all items are settled, false if further review is needed."
+      ]
+    }
+  }
+}

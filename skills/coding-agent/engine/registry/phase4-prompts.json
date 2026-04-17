@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "phase": "4",
+  "description": "Phase 4 prompt registry: implementation plan generation, spike validation, review, and revision pipeline.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is 'blocked', stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions.",
+      "If the implementation requires API changes not in INTERFACE_CONTRACT.md, document them in the Risk section with a note for Phase 3.5 reconciliation."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "init-project-context": {
+      "goal": "Extract backend implementation constraints from INTERFACE_CONTRACT.md into a project overlay.",
+      "taskBody": [
+        "Read INTERFACE_CONTRACT.md and identify every endpoint that needs backend implementation.",
+        "For each endpoint, catalog: route path, HTTP method, handler logic summary, repository and service dependencies, and required auth middleware.",
+        "Map each endpoint to the modules and layers it touches (route, service, repository, middleware).",
+        "Identify shared dependencies across endpoints (common services, shared middleware, database tables).",
+        "Output a prompts-project.json file with the extend schema that overlays project-specific constraints onto generic Phase 4 instructions."
+      ],
+      "outputContract": [
+        "A JSON file (prompts-project.json) matching the extend schema.",
+        "Must include projectName, sourceArtifact, and extend object.",
+        "The extend object maps instruction keys to field-level arrays of project-specific items.",
+        "Every endpoint from INTERFACE_CONTRACT.md must appear in at least one extend entry."
+      ],
+      "outputExample": {
+        "projectName": "{{projectName}}",
+        "sourceArtifact": "INTERFACE_CONTRACT.md",
+        "extend": {
+          "draft-plan": {
+            "taskBody": [
+              "Project-specific implementation constraints derived from INTERFACE_CONTRACT.md endpoints"
+            ]
+          },
+          "review-plan": {
+            "checklist": [
+              "Project-specific contract cross-check items derived from endpoint catalog"
+            ]
+          }
+        }
+      }
+    },
+    "identify-spikes": {
+      "goal": "Identify technical uncertainties that need validation before committing to an implementation approach.",
+      "taskBody": [
+        "Read SYSTEM_DESIGN.md and INTERFACE_CONTRACT.md.",
+        "For each uncertain technology choice, external dependency, or performance-sensitive operation, define a spike.",
+        "Each spike must have: a clear question to answer, a concrete executable script to run, an expected duration, and a description of the impact on the plan if the result is negative.",
+        "Focus on uncertainties that would change the implementation plan if validated differently than assumed.",
+        "Do not create spikes for well-understood operations or standard library usage."
+      ],
+      "outputContract": [
+        "A JSON file (spikes.json) with a top-level 'spikes' array.",
+        "Each entry must have: id (kebab-case), question (string), script (executable bash/node/python one-liner or short script), expectedDuration (string, e.g. '<30s'), impact (string describing what changes in the plan if the spike fails).",
+        "IDs must be unique across the array.",
+        "Scripts must be self-contained and runnable without external setup beyond project dependencies."
+      ],
+      "outputExample": {
+        "spikes": [
+          {
+            "id": "fts5-perf",
+            "question": "FTS5 search latency with 10k records",
+            "script": "node -e \"const db=require('better-sqlite3')(':memory:'); db.exec('CREATE VIRTUAL TABLE t USING fts5(content)'); for(let i=0;i<10000;i++) db.prepare('INSERT INTO t VALUES(?)').run('sample text '+i); console.time('search'); db.prepare(\\\"SELECT * FROM t WHERE t MATCH 'sample'\\\").all(); console.timeEnd('search');\"",
+            "expectedDuration": "<5s",
+            "impact": "If >500ms, add pagination + result caching to plan"
+          }
+        ]
+      }
+    },
+    "draft-plan": {
+      "goal": "Produce a comprehensive implementation plan grounded in system design, API contract, and spike results.",
+      "taskBody": [
+        "Read all upstream documents: SYSTEM_DESIGN.md, INTERFACE_CONTRACT.md, VISION.md, DESIGN.md, and spike-results.json.",
+        "Produce PLAN_OUTPUT.md with all required sections.",
+        "Every module must trace to VISION.md features AND INTERFACE_CONTRACT.md endpoints.",
+        "Spike results must inform technical decisions -- do not ignore spike data.",
+        "Where spike results contradict initial assumptions, explicitly note the change and rationale.",
+        "Ensure the implementation order respects the dependency graph (no module depends on a later-phase module)."
+      ],
+      "requiredSections": [
+        {
+          "title": "Implementation Strategy",
+          "mustCover": [
+            "incremental refactor vs rewrite decision",
+            "migration approach",
+            "rollback strategy"
+          ]
+        },
+        {
+          "title": "Module Breakdown",
+          "mustCover": [
+            "per module: files to create/modify",
+            "VISION.md feature trace",
+            "INTERFACE_CONTRACT.md endpoint trace",
+            "acceptance criteria"
+          ]
+        },
+        {
+          "title": "Dependency Graph",
+          "mustCover": [
+            "which modules depend on which",
+            "shared dependencies",
+            "circular dependency check"
+          ]
+        },
+        {
+          "title": "Implementation Order",
+          "mustCover": [
+            "phased execution sequence (A then B then C)",
+            "rationale for ordering",
+            "parallelizable modules"
+          ]
+        },
+        {
+          "title": "Test Strategy",
+          "mustCover": [
+            "test frameworks",
+            "coverage targets per module",
+            "contract tests per endpoint",
+            "integration test approach"
+          ]
+        },
+        {
+          "title": "Risk Mitigations",
+          "mustCover": [
+            "identified risks",
+            "concrete mitigation actions",
+            "spike result references where applicable"
+          ]
+        },
+        {
+          "title": "Spike Results Summary",
+          "mustCover": [
+            "what was validated",
+            "what changed from initial assumptions",
+            "decisions informed by spike data"
+          ]
+        },
+        {
+          "title": "Non-Functional Requirements",
+          "mustCover": [
+            "performance targets with measurable thresholds",
+            "security checklist",
+            "logging and monitoring approach"
+          ]
+        },
+        {
+          "title": "Per-Module Acceptance Criteria",
+          "mustCover": [
+            "concrete done definition per module",
+            "testable assertions",
+            "no vague criteria"
+          ]
+        }
+      ],
+      "outputContract": [
+        "A single Markdown file (PLAN_OUTPUT.md) written to the declared output path.",
+        "All 9 required sections must be present with all mustCover topics addressed.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "review-plan": {
+      "goal": "Review the implementation plan for completeness, correctness, and contract alignment.",
+      "taskBody": [
+        "Read PLAN_OUTPUT.md and all authoritative inputs.",
+        "Evaluate each checklist item independently and record pass or fail.",
+        "If any item fails, provide specific, actionable feedback explaining what must change.",
+        "Produce a verdict: approved, revision, or blocked."
+      ],
+      "checklist": [
+        "Every VISION.md Tier 1 feature maps to at least one module.",
+        "Dependency graph is acyclic and implementation order respects it.",
+        "Test strategy covers all modules with specific framework and coverage targets.",
+        "Risk mitigations are concrete (not just 'monitor it').",
+        "No module is oversized (>20 files or complexity L without justification).",
+        "Spike results are reflected in technical decisions (not ignored).",
+        "Every module has concrete acceptance criteria (not vague 'it works').",
+        "Non-functional requirements have measurable targets.",
+        "Security considerations addressed (OWASP Top 10 coverage in relevant modules)."
+      ],
+      "reasonDimensions": [
+        "feature-coverage",
+        "dependency-order",
+        "test-strategy",
+        "risk-quality",
+        "module-sizing",
+        "spike-integration",
+        "acceptance-criteria",
+        "nfr-targets",
+        "security"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All checklist items pass.",
+          "No critical gaps in any required section."
+        ],
+        "revision": [
+          "One or more checklist items fail but the issues are fixable without restructuring.",
+          "The overall plan direction is sound."
+        ],
+        "blocked": [
+          "Fundamental structural problems that require a complete replan.",
+          "The plan contradicts the system design or interface contract in a way that cannot be patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: verdict, reasons (array of {dimension, pass, detail}), summary.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array.",
+        "A Markdown debate section file summarizing the review findings."
+      ],
+      "outputExample": {
+        "verdict": "revision",
+        "summary": "Plan is mostly complete but spike results for FTS5 performance are not reflected in the search module design.",
+        "reasons": [
+          {
+            "dimension": "feature-coverage",
+            "pass": true,
+            "detail": "All Tier 1 features mapped to modules."
+          },
+          {
+            "dimension": "dependency-order",
+            "pass": true,
+            "detail": "Dependency graph is acyclic and order respects it."
+          },
+          {
+            "dimension": "test-strategy",
+            "pass": true,
+            "detail": "All modules have test coverage targets with specific frameworks."
+          },
+          {
+            "dimension": "risk-quality",
+            "pass": true,
+            "detail": "Risk mitigations include concrete actions."
+          },
+          {
+            "dimension": "module-sizing",
+            "pass": true,
+            "detail": "No module exceeds 20 files."
+          },
+          {
+            "dimension": "spike-integration",
+            "pass": false,
+            "detail": "FTS5 spike showed >500ms latency at 10k records but search module does not include caching or pagination."
+          },
+          {
+            "dimension": "acceptance-criteria",
+            "pass": true,
+            "detail": "Each module has testable done criteria."
+          },
+          {
+            "dimension": "nfr-targets",
+            "pass": true,
+            "detail": "Performance targets include measurable thresholds."
+          },
+          {
+            "dimension": "security",
+            "pass": true,
+            "detail": "OWASP Top 10 coverage addressed in auth and API modules."
+          }
+        ]
+      }
+    },
+    "revise-plan": {
+      "goal": "Revise PLAN_OUTPUT.md per review feedback.",
+      "taskBody": [
+        "Read the review verdict and debate section from P4.2.",
+        "Read the current PLAN_OUTPUT.md and INTERFACE_CONTRACT.md.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Do not alter sections or content that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any section that received a pass verdict.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve all module definitions, dependency relationships, and acceptance criteria unless the review explicitly requests changes.",
+        "Keep the same implementation order unless the review flags dependency issues."
+      ],
+      "outputContract": [
+        "A revised Markdown file (PLAN_OUTPUT.md) at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced."
+      ]
+    }
+  }
+}

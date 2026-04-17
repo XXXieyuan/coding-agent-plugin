@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "phase": "5.5",
+  "name": "test-plans",
+  "defaultRunMode": "incremental",
+  "reviewVerdicts": ["approved", "revision", "blocked"],
+  "verdictSchema": {
+    "requiredKeys": ["checkpoint_id", "verdict", "summary", "reasons", "target_ref", "next_hint"]
+  },
+  "retryBudgets": { "gap-check": 3, "cross-check": 2 },
+  "terminals": { "blocked": "__BLOCKED__", "complete": "__COMPLETE__", "aborted": "__ABORTED__" },
+  "canonicalArtifacts": [
+    { "path": ".coding-agent/TEST_PLAN_BACKEND.md", "type": "file", "publishable": true },
+    { "path": ".coding-agent/TEST_PLAN_FRONTEND.md", "type": "file", "publishable": true },
+    { "path": ".coding-agent/TEST_PLAN_SECURITY.md", "type": "file", "publishable": true },
+    { "path": ".coding-agent/TEST_PLAN_E2E.md", "type": "file", "publishable": true }
+  ],
+  "server": null,
+  "backbone": [
+    {
+      "id": "P5.5.A1",
+      "name": "draft-backend-tests",
+      "kind": "draft",
+      "role": "Backend QA",
+      "executor": "agent",
+      "instructionKey": "draft-backend-tests",
+      "authoritativeInputs": [
+        ".coding-agent/WBS.md",
+        ".coding-agent/PLAN_OUTPUT.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/SYSTEM_DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/TEST_PLAN_BACKEND.md"
+      ],
+      "transitions": {
+        "success": "P5.5.A2"
+      }
+    },
+    {
+      "id": "P5.5.A2",
+      "name": "review-backend-tests",
+      "kind": "review",
+      "role": "Gap Checker",
+      "executor": "agent",
+      "instructionKey": "review-backend-tests",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_BACKEND.md",
+        ".coding-agent/WBS.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/PLAN_OUTPUT.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P5.5.A2/verdict.json",
+        "runs/<run_id>/results/P5.5.A2/debate_section.md"
+      ],
+      "transitions": {
+        "approved": "P5.5.B1",
+        "revision": "P5.5.A3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P5.5.A3",
+      "name": "revise-backend-tests",
+      "kind": "revise",
+      "role": "Backend QA",
+      "executor": "agent",
+      "instructionKey": "revise-backend-tests",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_BACKEND.md",
+        "runs/<run_id>/results/P5.5.A2/verdict.json"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/TEST_PLAN_BACKEND.md"
+      ],
+      "transitions": {
+        "success": "P5.5.A2"
+      }
+    },
+    {
+      "id": "P5.5.B1",
+      "name": "draft-frontend-tests",
+      "kind": "draft",
+      "role": "Frontend QA",
+      "executor": "agent",
+      "instructionKey": "draft-frontend-tests",
+      "authoritativeInputs": [
+        ".coding-agent/WBS.md",
+        ".coding-agent/DESIGN.md",
+        ".coding-agent/INTERFACE_CONTRACT.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/TEST_PLAN_FRONTEND.md"
+      ],
+      "transitions": {
+        "success": "P5.5.B2"
+      }
+    },
+    {
+      "id": "P5.5.B2",
+      "name": "review-frontend-tests",
+      "kind": "review",
+      "role": "Gap Checker",
+      "executor": "agent",
+      "instructionKey": "review-frontend-tests",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_FRONTEND.md",
+        ".coding-agent/WBS.md",
+        ".coding-agent/DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P5.5.B2/verdict.json",
+        "runs/<run_id>/results/P5.5.B2/debate_section.md"
+      ],
+      "transitions": {
+        "approved": "P5.5.C1",
+        "revision": "P5.5.B3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P5.5.B3",
+      "name": "revise-frontend-tests",
+      "kind": "revise",
+      "role": "Frontend QA",
+      "executor": "agent",
+      "instructionKey": "revise-frontend-tests",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_FRONTEND.md",
+        "runs/<run_id>/results/P5.5.B2/verdict.json"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/TEST_PLAN_FRONTEND.md"
+      ],
+      "transitions": {
+        "success": "P5.5.B2"
+      }
+    },
+    {
+      "id": "P5.5.C1",
+      "name": "draft-security-tests",
+      "kind": "draft",
+      "role": "Security QA",
+      "executor": "agent",
+      "instructionKey": "draft-security-tests",
+      "authoritativeInputs": [
+        ".coding-agent/WBS.md",
+        ".coding-agent/SYSTEM_DESIGN.md",
+        ".coding-agent/INTERFACE_CONTRACT.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/TEST_PLAN_SECURITY.md"
+      ],
+      "transitions": {
+        "success": "P5.5.C2"
+      }
+    },
+    {
+      "id": "P5.5.C2",
+      "name": "review-security-tests",
+      "kind": "review",
+      "role": "Gap Checker",
+      "executor": "agent",
+      "instructionKey": "review-security-tests",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_SECURITY.md",
+        ".coding-agent/WBS.md",
+        ".coding-agent/SYSTEM_DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P5.5.C2/verdict.json",
+        "runs/<run_id>/results/P5.5.C2/debate_section.md"
+      ],
+      "transitions": {
+        "approved": "P5.5.D1",
+        "revision": "P5.5.C3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P5.5.C3",
+      "name": "revise-security-tests",
+      "kind": "revise",
+      "role": "Security QA",
+      "executor": "agent",
+      "instructionKey": "revise-security-tests",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_SECURITY.md",
+        "runs/<run_id>/results/P5.5.C2/verdict.json"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/TEST_PLAN_SECURITY.md"
+      ],
+      "transitions": {
+        "success": "P5.5.C2"
+      }
+    },
+    {
+      "id": "P5.5.D1",
+      "name": "draft-e2e-tests",
+      "kind": "draft",
+      "role": "E2E QA",
+      "executor": "agent",
+      "instructionKey": "draft-e2e-tests",
+      "authoritativeInputs": [
+        ".coding-agent/WBS.md",
+        ".coding-agent/PERSONA_STORIES.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/TEST_PLAN_E2E.md"
+      ],
+      "transitions": {
+        "success": "P5.5.D2"
+      }
+    },
+    {
+      "id": "P5.5.D2",
+      "name": "review-e2e-tests",
+      "kind": "review",
+      "role": "Gap Checker",
+      "executor": "agent",
+      "instructionKey": "review-e2e-tests",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_E2E.md",
+        ".coding-agent/WBS.md",
+        ".coding-agent/PERSONA_STORIES.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P5.5.D2/verdict.json",
+        "runs/<run_id>/results/P5.5.D2/debate_section.md"
+      ],
+      "transitions": {
+        "approved": "P5.5.E1",
+        "revision": "P5.5.D3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P5.5.D3",
+      "name": "revise-e2e-tests",
+      "kind": "revise",
+      "role": "E2E QA",
+      "executor": "agent",
+      "instructionKey": "revise-e2e-tests",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_E2E.md",
+        "runs/<run_id>/results/P5.5.D2/verdict.json"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/TEST_PLAN_E2E.md"
+      ],
+      "transitions": {
+        "success": "P5.5.D2"
+      }
+    },
+    {
+      "id": "P5.5.E1",
+      "name": "cross-check",
+      "kind": "review",
+      "role": "Gap Checker",
+      "executor": "agent",
+      "instructionKey": "cross-check-all-plans",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_BACKEND.md",
+        "runs/<run_id>/work/TEST_PLAN_FRONTEND.md",
+        "runs/<run_id>/work/TEST_PLAN_SECURITY.md",
+        "runs/<run_id>/work/TEST_PLAN_E2E.md",
+        ".coding-agent/WBS.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/DESIGN.md",
+        ".coding-agent/PERSONA_STORIES.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P5.5.E1/verdict.json"
+      ],
+      "transitions": {
+        "approved": "P5.5.E2",
+        "revision": "P5.5.A1",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 2
+    },
+    {
+      "id": "P5.5.E2",
+      "name": "publish-test-plans",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/TEST_PLAN_BACKEND.md",
+        "runs/<run_id>/work/TEST_PLAN_FRONTEND.md",
+        "runs/<run_id>/work/TEST_PLAN_SECURITY.md",
+        "runs/<run_id>/work/TEST_PLAN_E2E.md"
+      ],
+      "outputFiles": [],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/TEST_PLAN_BACKEND.md",
+          "target": ".coding-agent/TEST_PLAN_BACKEND.md"
+        },
+        {
+          "source": "runs/<run_id>/work/TEST_PLAN_FRONTEND.md",
+          "target": ".coding-agent/TEST_PLAN_FRONTEND.md"
+        },
+        {
+          "source": "runs/<run_id>/work/TEST_PLAN_SECURITY.md",
+          "target": ".coding-agent/TEST_PLAN_SECURITY.md"
+        },
+        {
+          "source": "runs/<run_id>/work/TEST_PLAN_E2E.md",
+          "target": ".coding-agent/TEST_PLAN_E2E.md"
+        }
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      }
+    }
+  ]
+}

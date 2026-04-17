@@ -1,0 +1,18 @@
+{
+  "name": "coding-agent-marketplace",
+  "owner": {
+    "name": "XXXieyuan",
+    "url": "https://github.com/XXXieyuan"
+  },
+  "plugins": [
+    {
+      "name": "coding-agent",
+      "description": "Multi-track coding orchestrator for substantial build, refactor, review, or bugfix work. Routes tasks through product/backend/tooling/patch tracks with expert debate, WBS planning, and review loops.",
+      "source": {
+        "source": "github",
+        "repo": "XXXieyuan/coding-agent-plugin"
+      },
+      "homepage": "https://github.com/XXXieyuan/coding-agent-plugin"
+    }
+  ]
+}

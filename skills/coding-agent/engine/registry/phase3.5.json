@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "phase": "3.5",
+  "name": "contract-reconciliation",
+  "defaultRunMode": "incremental",
+  "reviewVerdicts": [
+    "approved",
+    "revision",
+    "blocked"
+  ],
+  "verdictSchema": {
+    "requiredKeys": [
+      "checkpoint_id",
+      "verdict",
+      "summary",
+      "reasons",
+      "target_ref",
+      "next_hint"
+    ]
+  },
+  "retryBudgets": {
+    "amendment-review": 2
+  },
+  "terminals": {
+    "blocked": "__BLOCKED__",
+    "complete": "__COMPLETE__",
+    "aborted": "__ABORTED__"
+  },
+  "canonicalArtifacts": [
+    {
+      "path": ".coding-agent/INTERFACE_CONTRACT.md",
+      "type": "file",
+      "publishable": true
+    }
+  ],
+  "server": null,
+  "backbone": [
+    {
+      "id": "P3.5.1",
+      "name": "collect-amendments",
+      "kind": "verify",
+      "description": "Collect contract amendments proposed during Phase 3 UI design.",
+      "inputs": [
+        {
+          "path": ".coding-agent/phase3/contract-amendments.json",
+          "type": "file",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "path": ".coding-agent/phase3.5/amendment-summary.md",
+          "type": "file"
+        }
+      ],
+      "behavior": {
+        "onEmpty": "If no amendments exist in contract-amendments.json (empty array or file missing), transition directly to __COMPLETE__ and skip remaining checkpoints."
+      },
+      "transitions": {
+        "default": "P3.5.2",
+        "no-amendments": "__COMPLETE__"
+      },
+      "executor": "runner",
+      "outputFiles": [
+        "runs/<run_id>/results/P3.5.1/amendment-summary.md"
+      ]
+    },
+    {
+      "id": "P3.5.2",
+      "name": "be-review-amendments",
+      "kind": "review",
+      "role": "Backend Lead",
+      "agentKind": "review",
+      "description": "Backend Lead reviews each proposed amendment against SYSTEM_DESIGN.md for feasibility.",
+      "instructionRef": "be-review-amendments",
+      "inputs": [
+        {
+          "path": ".coding-agent/INTERFACE_CONTRACT.md",
+          "type": "file",
+          "required": true
+        },
+        {
+          "path": ".coding-agent/phase3.5/amendment-summary.md",
+          "type": "file",
+          "required": true
+        },
+        {
+          "path": ".coding-agent/SYSTEM_DESIGN.md",
+          "type": "file",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "path": ".coding-agent/phase3.5/verdict.json",
+          "type": "file"
+        }
+      ],
+      "transitions": {
+        "approved": "P3.5.3",
+        "revision": "P3.5.3",
+        "blocked": "__BLOCKED__"
+      },
+      "executor": "agent",
+      "instructionKey": "be-review-amendments",
+      "authoritativeInputs": [
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/phase3.5/amendment-summary.md",
+        ".coding-agent/SYSTEM_DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P3.5.2/verdict.json"
+      ]
+    },
+    {
+      "id": "P3.5.3",
+      "name": "fe-acknowledge",
+      "kind": "revise",
+      "role": "Frontend Lead",
+      "agentKind": "revise",
+      "description": "Frontend Lead acknowledges backend verdict, adjusts UI design for rejected or modified amendments.",
+      "instructionRef": "fe-acknowledge",
+      "inputs": [
+        {
+          "path": ".coding-agent/phase3.5/verdict.json",
+          "type": "file",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "path": ".coding-agent/phase3.5/amendment-resolution.json",
+          "type": "file"
+        }
+      ],
+      "transitions": {
+        "success": "P3.5.4"
+      },
+      "executor": "agent",
+      "instructionKey": "fe-acknowledge",
+      "authoritativeInputs": [
+        ".coding-agent/phase3.5/verdict.json"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P3.5.3/amendment-resolution.json"
+      ]
+    },
+    {
+      "id": "P3.5.4",
+      "name": "update-contract",
+      "kind": "verify",
+      "description": "Merge accepted amendments into INTERFACE_CONTRACT.md and publish the updated contract (v2).",
+      "inputs": [
+        {
+          "path": ".coding-agent/INTERFACE_CONTRACT.md",
+          "type": "file",
+          "required": true
+        },
+        {
+          "path": ".coding-agent/phase3.5/amendment-resolution.json",
+          "type": "file",
+          "required": true
+        },
+        {
+          "path": ".coding-agent/phase3.5/verdict.json",
+          "type": "file",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "path": ".coding-agent/INTERFACE_CONTRACT.md",
+          "type": "file",
+          "publishable": true
+        }
+      ],
+      "transitions": {
+        "default": "__COMPLETE__"
+      },
+      "executor": "runner",
+      "outputFiles": [
+        "runs/<run_id>/results/P3.5.4/INTERFACE_CONTRACT.md"
+      ]
+    }
+  ]
+}

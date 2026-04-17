@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "phase": "5",
+  "description": "Phase 5 prompt registry: work breakdown structure generation, gap-check review, and revision pipeline.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is 'blocked', stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions.",
+      "If the WBS reveals tasks not covered by upstream documents, flag them in a Notes section rather than silently adding scope."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "init-project-context": {
+      "goal": "Extract task-level constraints from INTERFACE_CONTRACT.md and DESIGN.md into a project overlay.",
+      "taskBody": [
+        "Read INTERFACE_CONTRACT.md and identify every endpoint that needs implementation.",
+        "For each CONTRACT endpoint, identify what tasks are needed: route handler, service method, repository method, middleware, and input validation.",
+        "Read DESIGN.md and identify every page and shared component.",
+        "For each DESIGN.md page/component, identify what tasks are needed: EJS template, CSS rules, client-side JS, and partials.",
+        "Cross-reference CONTRACT endpoints with DESIGN.md pages to identify which UI pages consume which endpoints.",
+        "Output a prompts-project.json file with the extend schema that overlays project-specific constraints onto Phase 5 instructions."
+      ],
+      "outputContract": [
+        "A JSON file (prompts-project.json) matching the extend schema.",
+        "Must include projectName, sourceArtifact, and extend object.",
+        "The extend object maps instruction keys to field-level arrays of project-specific items.",
+        "Every endpoint from INTERFACE_CONTRACT.md must appear in at least one extend entry.",
+        "Every page from DESIGN.md must appear in at least one extend entry."
+      ],
+      "outputExample": {
+        "projectName": "{{projectName}}",
+        "sourceArtifact": "INTERFACE_CONTRACT.md + DESIGN.md",
+        "extend": {
+          "draft-wbs": {
+            "taskBody": [
+              "Project-specific task decomposition constraints derived from CONTRACT endpoints and DESIGN pages"
+            ]
+          },
+          "gap-check": {
+            "checklist": [
+              "Project-specific coverage cross-check items derived from endpoint and page catalogs"
+            ]
+          }
+        }
+      }
+    },
+    "draft-wbs": {
+      "goal": "Decompose the implementation plan into minimum executable tasks with full traceability.",
+      "taskBody": [
+        "Read PLAN_OUTPUT.md for module breakdown and implementation order.",
+        "Read SYSTEM_DESIGN.md for backend architecture details.",
+        "Read INTERFACE_CONTRACT.md for every API endpoint that needs implementation.",
+        "Read DESIGN.md for every UI page and component that needs implementation.",
+        "For each module in PLAN_OUTPUT.md, create tasks at the file level.",
+        "Every task must include all required fields: What, Where (file path), Input (file.md#heading), Stakeholder (which persona benefits), Reviewer (expert role), Steps (numbered), Output (files created/modified), Verify (concrete check), Depends on (task IDs), Complexity (S/M/L).",
+        "Group tasks into Execution Batches with: Batch ID, Module, Tasks, Depends on Batches, Why grouped.",
+        "Task naming convention: T-{module}.{sequence} (e.g., T-1.1, T-1.2, T-3.1).",
+        "Ensure every CONTRACT endpoint appears in at least one task's What or Steps.",
+        "Ensure every DESIGN.md page appears in at least one task.",
+        "Ensure every task has a non-empty, concrete Verify field.",
+        "Ensure execution batches respect task dependencies — no batch depends on a later batch."
+      ],
+      "requiredSections": [
+        {
+          "title": "Per-Module Task List",
+          "mustCover": [
+            "task ID (T-{module}.{sequence})",
+            "What: concise description of what this task produces",
+            "Where: file path(s) created or modified",
+            "Input: upstream document reference (file.md#heading)",
+            "Stakeholder: which persona benefits from this task",
+            "Reviewer: expert role who should review",
+            "Steps: numbered implementation steps",
+            "Output: files created or modified by this task",
+            "Verify: concrete verification check (not vague)",
+            "Depends on: list of task IDs this task depends on",
+            "Complexity: S, M, or L"
+          ]
+        },
+        {
+          "title": "Execution Batches",
+          "mustCover": [
+            "Batch ID",
+            "Module name",
+            "Tasks included in this batch",
+            "Depends on Batches (which batches must complete first)",
+            "Why grouped: rationale for batching these tasks together"
+          ]
+        },
+        {
+          "title": "Traceability Matrix",
+          "mustCover": [
+            "VISION feature to task IDs mapping: every VISION.md feature maps to at least one task",
+            "CONTRACT endpoint to task IDs mapping: every INTERFACE_CONTRACT.md endpoint maps to at least one task",
+            "DESIGN page to task IDs mapping: every DESIGN.md page maps to at least one task"
+          ]
+        }
+      ],
+      "outputContract": [
+        "A single Markdown file (WBS.md) written to the declared output path.",
+        "Every CONTRACT endpoint must appear in at least one task's What or Steps.",
+        "Every DESIGN.md page must appear in at least one task.",
+        "Every task must have a non-empty Verify field with a concrete check.",
+        "Execution batches must respect task dependencies — no forward references.",
+        "All required sections must be present with all mustCover topics addressed.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "gap-check": {
+      "goal": "Verify the WBS has zero gaps — every upstream requirement maps to a task, every task has verification.",
+      "taskBody": [
+        "Read WBS.md and cross-reference against ALL upstream documents.",
+        "For each checklist item, systematically verify coverage by enumerating upstream items and checking for corresponding WBS tasks.",
+        "Check for orphans in both directions: tasks without upstream trace (scope creep) and upstream items without tasks (gaps).",
+        "Produce a verdict based on the gap analysis."
+      ],
+      "checklist": [
+        "VISION coverage: every Tier 1 and Tier 2 feature in VISION.md maps to at least one task.",
+        "CONTRACT coverage: every endpoint in INTERFACE_CONTRACT.md maps to at least one task.",
+        "DESIGN coverage: every page in DESIGN.md has at least one task; every shared component has a task.",
+        "PERSONA story coverage: for each persona story in PERSONA_STORIES.md, trace the complete user flow through tasks — can you follow the story from start to finish through the task chain?",
+        "Verify completeness: every task has a concrete Verify step (not vague 'it works' or 'check that it runs').",
+        "Dependency acyclicity: task dependency graph has no cycles.",
+        "Batch completeness: every task appears in exactly one batch; no orphan tasks outside of batches.",
+        "No scope creep: no task implements something not traceable to VISION.md, SYSTEM_DESIGN.md, or DESIGN.md."
+      ],
+      "reasonDimensions": [
+        "vision-coverage",
+        "contract-coverage",
+        "design-coverage",
+        "story-flow-coverage",
+        "verify-quality",
+        "dependency-acyclicity",
+        "batch-completeness",
+        "scope-discipline"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All 8 checklist items pass.",
+          "Zero gaps found in any direction."
+        ],
+        "revision": [
+          "Gaps found but fixable: missing tasks, vague verify steps, batch ordering issues.",
+          "The overall decomposition structure is sound."
+        ],
+        "blocked": [
+          "Fundamental decomposition problems: wrong module boundaries, circular dependencies.",
+          "The WBS structure needs to be rebuilt rather than patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array mapped to its corresponding dimension.",
+        "A Markdown debate section file (debate_section.md) summarizing the gap analysis findings."
+      ],
+      "outputExample": {
+        "checkpoint_id": "P5.2",
+        "verdict": "revision",
+        "summary": "WBS covers 95% of upstream requirements but 3 CONTRACT endpoints lack corresponding tasks and 2 tasks have vague Verify steps.",
+        "reasons": [
+          {
+            "dimension": "vision-coverage",
+            "pass": true,
+            "detail": "All Tier 1 and Tier 2 features mapped to tasks."
+          },
+          {
+            "dimension": "contract-coverage",
+            "pass": false,
+            "detail": "Endpoints GET /api/scores/feedback, POST /api/scores/feedback, DELETE /api/scores/feedback/:id are not covered by any task."
+          },
+          {
+            "dimension": "design-coverage",
+            "pass": true,
+            "detail": "All DESIGN.md pages and shared components have corresponding tasks."
+          },
+          {
+            "dimension": "story-flow-coverage",
+            "pass": true,
+            "detail": "All persona stories can be traced through task chains from start to finish."
+          },
+          {
+            "dimension": "verify-quality",
+            "pass": false,
+            "detail": "Tasks T-2.3 and T-4.1 have Verify steps that say 'check it works' — need concrete assertions."
+          },
+          {
+            "dimension": "dependency-acyclicity",
+            "pass": true,
+            "detail": "No cycles detected in the task dependency graph."
+          },
+          {
+            "dimension": "batch-completeness",
+            "pass": true,
+            "detail": "Every task appears in exactly one batch."
+          },
+          {
+            "dimension": "scope-discipline",
+            "pass": true,
+            "detail": "All tasks trace to upstream documents."
+          }
+        ],
+        "target_ref": "runs/<run_id>/work/WBS.md",
+        "next_hint": "P5.3"
+      }
+    },
+    "revise-wbs": {
+      "goal": "Revise WBS.md per gap-check review feedback.",
+      "taskBody": [
+        "Read the review verdict and debate section from P5.2.",
+        "Read the current WBS.md.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Add missing tasks for any uncovered upstream requirements.",
+        "Strengthen vague Verify steps with concrete, testable assertions.",
+        "Fix batch ordering or dependency issues as flagged.",
+        "Do not alter tasks or sections that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any task that was not flagged in the review.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve task IDs for existing tasks — only add new IDs for new tasks.",
+        "Keep the same execution batch structure unless the review explicitly flags batch issues.",
+        "Do not remove traceability entries that passed review."
+      ],
+      "outputContract": [
+        "A revised Markdown file (WBS.md) at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced.",
+        "All previously passing checklist items must still pass."
+      ]
+    }
+  }
+}

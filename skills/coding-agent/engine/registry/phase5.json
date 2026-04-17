@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "phase": "5",
+  "name": "work-breakdown-structure",
+  "defaultRunMode": "incremental",
+  "reviewVerdicts": [
+    "approved",
+    "revision",
+    "blocked"
+  ],
+  "verdictSchema": {
+    "requiredKeys": [
+      "checkpoint_id",
+      "verdict",
+      "summary",
+      "reasons",
+      "target_ref",
+      "next_hint"
+    ]
+  },
+  "retryBudgets": {
+    "gap-check": 3
+  },
+  "terminals": {
+    "blocked": "__BLOCKED__",
+    "complete": "__COMPLETE__",
+    "aborted": "__ABORTED__"
+  },
+  "canonicalArtifacts": [
+    {
+      "path": ".coding-agent/WBS.md",
+      "type": "file",
+      "publishable": true
+    },
+    {
+      "path": ".coding-agent/DEBATE_P5.md",
+      "type": "file",
+      "publishable": true
+    }
+  ],
+  "server": null,
+  "backbone": [
+    {
+      "id": "P5.0",
+      "name": "init-project-context",
+      "kind": "draft",
+      "role": "Coordinator",
+      "executor": "agent",
+      "instructionKey": "init-project-context",
+      "authoritativeInputs": [
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P5.0/prompts-project.json"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/results/P5.0/prompts-project.json",
+          "target": ".coding-agent/phase5/prompts-project.json"
+        }
+      ],
+      "transitions": {
+        "success": "P5.1"
+      }
+    },
+    {
+      "id": "P5.1",
+      "name": "draft-wbs",
+      "kind": "draft",
+      "role": "WBS Agent",
+      "executor": "agent",
+      "instructionKey": "draft-wbs",
+      "authoritativeInputs": [
+        ".coding-agent/PLAN_OUTPUT.md",
+        ".coding-agent/SYSTEM_DESIGN.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/WBS.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P5.2"
+      }
+    },
+    {
+      "id": "P5.2",
+      "name": "gap-check",
+      "kind": "review",
+      "role": "Gap Checker",
+      "executor": "agent",
+      "instructionKey": "gap-check",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/WBS.md",
+        ".coding-agent/VISION.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/SYSTEM_DESIGN.md",
+        ".coding-agent/DESIGN.md",
+        ".coding-agent/PERSONA_STORIES.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P5.2/verdict.json",
+        "runs/<run_id>/results/P5.2/debate_section.md"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/DEBATE_P5.md",
+          "target": ".coding-agent/DEBATE_P5.md"
+        }
+      ],
+      "transitions": {
+        "approved": "P5.4",
+        "revision": "P5.3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P5.3",
+      "name": "revise-wbs",
+      "kind": "revise",
+      "role": "WBS Agent",
+      "executor": "agent",
+      "instructionKey": "revise-wbs",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/WBS.md",
+        "runs/<run_id>/results/P5.2/verdict.json",
+        "runs/<run_id>/results/P5.2/debate_section.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/WBS.md"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P5.2"
+      }
+    },
+    {
+      "id": "P5.4",
+      "name": "publish-wbs",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/WBS.md",
+        "runs/<run_id>/work/DEBATE_P5.md"
+      ],
+      "outputFiles": [],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/WBS.md",
+          "target": ".coding-agent/WBS.md"
+        }
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      }
+    }
+  ]
+}

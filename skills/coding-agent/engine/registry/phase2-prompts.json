@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "phase": "2",
+  "description": "Phase 2 prompt registry: System Design — produce a complete technical architecture reviewed for necessity (Pragmatist) then safety (Security Lead).",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is blocked, stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "draft-system-design": {
+      "goal": "Produce a complete system design document grounded in the validated vision and persona stories.",
+      "taskBody": [
+        "Read VISION.md for the validated feature set (Tier 1/2/3) — features NOT in VISION.md must NOT appear in the design.",
+        "Read PERSONA_STORIES.md for end-to-end user workflows that the system must support.",
+        "Read VISION_AMENDMENTS.md for scope simplifications (e.g., 'copy-to-clipboard not rich-text editor').",
+        "Read REQUIREMENTS.md for project constraints (technology stack, target market).",
+        "Read PERSONA_RESEARCH.md for persona context."
+      ],
+      "requiredSections": [
+        "Architecture Overview — component diagram, request flows, technology stack.",
+        "Data Model — complete schema (tables, columns, types, indexes, constraints).",
+        "API Design — endpoints, request/response schemas, auth levels.",
+        "Technology Choices — every dependency with justification (why this library, not another?).",
+        "Security Design — auth, CSRF, input sanitization, rate limiting.",
+        "Failure Modes — error handling, graceful degradation, retry strategies.",
+        "Decision Records — key technical decisions with rationale.",
+        "User Activity Tracking — what events to track, storage, privacy, analysis purpose."
+      ],
+      "outputContract": [
+        "Single Markdown file with all 8 required sections.",
+        "Every feature must trace to VISION.md.",
+        "Technology choices must be the simplest that serve the validated requirements.",
+        "Do NOT add dependencies for features in VISION.md's 'Out of Scope' section.",
+        "User Activity Tracking must respect privacy (PII handling, retention policies)."
+      ]
+    },
+    "pragmatist-review": {
+      "goal": "Review the system design for necessity, simplicity, and alignment with validated requirements. Challenge everything that doesn't need to exist.",
+      "taskBody": [
+        "Read SYSTEM_DESIGN.md and cross-reference against VISION.md and VALIDATED_REQUIREMENTS.md.",
+        "For EVERY dependency, table, and API endpoint, verify it traces to a VALIDATED requirement.",
+        "Check that nothing from VISION.md's 'Out of Scope' leaked back into the design."
+      ],
+      "checklist": [
+        "Persona Traceability — every dependency/table/endpoint must trace to at least one persona's validated user story in PERSONA_STORIES.md. If it can't be traced, FAIL.",
+        "Tier Alignment — Tier 1 schema/API should not contain Tier 2/3 features in active implementation. Schema can have reserved columns but code should not implement them.",
+        "Dependency Proportionality — each dependency serves how many personas? A dependency serving 0 persona stories, FAIL.",
+        "Implementation Complexity vs Persona Impact — high-cost implementation for a single persona's secondary workflow, suggest simplification.",
+        "Removed Requirements Cross-Check — read VALIDATED_REQUIREMENTS.md, verify NONE of the REMOVED requirements appear as dependencies/features in SYSTEM_DESIGN.md. Specifically check: no pdf-parse or PDF parsing, no Chinese/bilingual cover letter mode.",
+        "Technology Minimalism — for each technology choice, is there a simpler alternative that still meets the validated requirements?"
+      ],
+      "reasonDimensions": [
+        "persona-traceability",
+        "tier-alignment",
+        "dependency-proportionality",
+        "complexity-vs-impact",
+        "removed-leakage",
+        "technology-minimalism"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All items trace to validated requirements.",
+          "No removed requirements leaked.",
+          "Dependencies are proportional."
+        ],
+        "revision": [
+          "Some items lack traceability or a removed requirement leaked back.",
+          "Fixable."
+        ],
+        "blocked": [
+          "Fundamental misalignment — design includes major features not in VISION.md."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array.",
+        "A debate_section.md file with the Pragmatist reasoning for each dimension evaluated."
+      ]
+    },
+    "revise-for-simplicity": {
+      "goal": "Revise SYSTEM_DESIGN.md per Pragmatist feedback — remove unnecessary dependencies, simplify over-engineered modules.",
+      "taskBody": [
+        "Read the verdict and debate section from the Pragmatist review.",
+        "Read VISION.md to confirm which features are in scope.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Remove dependencies, tables, or endpoints that lack persona traceability.",
+        "Simplify over-engineered modules flagged by the review.",
+        "Ensure no removed requirements are re-introduced during revision."
+      ],
+      "preservationRules": [
+        "Only change sections flagged in the review feedback.",
+        "Preserve all content that was not flagged in the review.",
+        "Keep approved sections identical to their previous versions.",
+        "Do not introduce new dependencies or features not present in the original draft."
+      ],
+      "outputContract": [
+        "Updated SYSTEM_DESIGN.md with all Pragmatist feedback addressed.",
+        "No TODO or placeholder markers in the final output.",
+        "Unflagged sections must be identical to their previous versions."
+      ]
+    },
+    "security-review": {
+      "goal": "Review the simplified system design for security vulnerabilities and safety.",
+      "taskBody": [
+        "Read SYSTEM_DESIGN.md (already simplified by Pragmatist review).",
+        "Read VISION.md for scope context.",
+        "Evaluate the design against each security checklist item.",
+        "For each failed item, describe the vulnerability and suggest a specific mitigation.",
+        "Produce a verdict: approved, revision, or blocked."
+      ],
+      "checklist": [
+        "Authentication & Authorization — session management, role checks, token handling.",
+        "Input Validation & Injection Prevention — SQL injection (FTS5), XSS (scraped HTML), command injection (subprocess).",
+        "Data Exposure & Privacy — PII in logs, response data leakage, user data isolation.",
+        "Rate Limiting & Abuse Prevention — per-IP/per-user limits on expensive operations.",
+        "Subprocess & External Integration Security — scraper subprocess isolation, URL validation, platform whitelist.",
+        "Error Handling & Information Leakage — production error messages, stack trace masking.",
+        "Cryptographic & Session Security — password hashing, session token generation, cookie flags."
+      ],
+      "reasonDimensions": [
+        "auth",
+        "injection",
+        "data-exposure",
+        "rate-limiting",
+        "subprocess-security",
+        "error-handling",
+        "crypto-session"
+      ],
+      "verdictRules": {
+        "approved": [
+          "No critical or high vulnerabilities."
+        ],
+        "revision": [
+          "Some security gaps that are fixable without restructuring."
+        ],
+        "blocked": [
+          "Fundamental security flaws requiring design rethink."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array.",
+        "A debate_section.md file with the Security Lead reasoning for each dimension evaluated."
+      ]
+    },
+    "revise-for-security": {
+      "goal": "Revise SYSTEM_DESIGN.md per Security Lead feedback.",
+      "taskBody": [
+        "Read the verdict and debate section from the Security Lead review.",
+        "For each failed checklist item, apply the specific security mitigation described in the review feedback.",
+        "Ensure mitigations do not conflict with the Pragmatist-approved simplifications.",
+        "Do not re-introduce complexity that was removed during the simplicity revision."
+      ],
+      "preservationRules": [
+        "Only change sections flagged as security issues in the review feedback.",
+        "Preserve all content that was not flagged in the review.",
+        "Keep approved architecture and dependency choices intact.",
+        "Do not introduce new dependencies unless the security review specifically requires them."
+      ],
+      "outputContract": [
+        "Updated SYSTEM_DESIGN.md with all Security Lead feedback addressed.",
+        "No TODO or placeholder markers in the final output.",
+        "Unflagged sections must be identical to their previous versions."
+      ]
+    },
+    "publish-design": {
+      "goal": "Verify and publish the finalized system design.",
+      "taskBody": [
+        "Verify that SYSTEM_DESIGN.md exists and is non-empty.",
+        "Verify that SYSTEM_DESIGN.md contains all 8 required sections (Architecture Overview, Data Model, API Design, Technology Choices, Security Design, Failure Modes, Decision Records, User Activity Tracking).",
+        "Copy the file to its canonical publish target.",
+        "Report pass/fail for each verification check."
+      ],
+      "outputContract": [
+        "The canonical artifact is published to its target path.",
+        "No files are modified during verification; only copied."
+      ]
+    }
+  }
+}

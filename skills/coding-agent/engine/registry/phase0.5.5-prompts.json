@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "phase": "0.5.5",
+  "description": "Phase 0.5.5 prompt registry: Persona Requirements Validation — conduct BA interviews with each persona to validate every requirement through workflow questions.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is blocked, stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "ba-persona-dialogue": {
+      "goal": "Conduct structured BA interviews with each persona to validate every stated requirement through workflow questions, not engineering questions.",
+      "taskBody": [
+        "Read PERSONA_RESEARCH.md to understand each persona's background, goals, and context.",
+        "Read REQUIREMENTS.md to understand the project's target market and scope.",
+        "For EACH persona, role-play a multi-turn conversation between a Business Analyst and the persona.",
+        "The BA must use WORKFLOW-BASED questions (industry standard), NOT engineering questions.",
+        "For EACH requirement/need stated for this persona in PERSONA_RESEARCH.md, conduct 3-5 rounds of dialogue.",
+        "After each dialogue, the BA writes an internal analysis deriving engineering implications from the persona's answers.",
+        "Interview methodology (the BA asks these types of questions):\n  - TASK CHAIN: \"Walk me through the complete steps when you [do this task]. Start from the beginning.\"\n    → Reveals whether the feature appears anywhere in the user's actual workflow\n  - LAST TIME: \"When was the last time you needed to [do this]? Walk me through exactly what happened.\"\n    → Reveals actual behavior vs imagined behavior. If the persona can't recall a specific instance, the need may be hypothetical.\n  - FREQUENCY: \"How often do you encounter this problem?\"\n    → Low frequency needs may not justify a dedicated feature\n  - CURRENT WORKAROUND: \"Right now, without this feature, how do you solve this problem?\"\n    → If the current workaround is acceptable, the feature's value is low\n  - PRIORITY: \"If you could only keep 3 features from everything we discussed, which 3?\"\n    → Forces honest prioritization, edge-case needs get dropped naturally\n  - ARTIFACT ORIGIN: For any feature that involves the user uploading, submitting, or inputting a file/document/data, ask: \"What tool do you create this in? What is the original format? Why would you convert it to another format before uploading?\" → Reveals whether the platform should accept the source format (e.g., DOCX) rather than a derivative format (e.g., PDF). The source format is always simpler to process and the user already has it. Supporting derivative formats adds dependencies without user value. CRITICAL FOLLOW-UP: After identifying the source format, always ask: \"If the platform only accepted [source format] and not [derivative format], would that be a problem for you?\" If the user says no, the derivative format must be REMOVED entirely — not kept as 'optional', 'fallback', or 'edge case'. Do NOT invent hypothetical scenarios (e.g., 'received from a third party') to justify keeping a format that no persona actually needs.",
+        "Rules for the Persona role:\n  - Answer in first person as the persona, drawing ONLY from PERSONA_RESEARCH.md\n  - Do NOT invent scenarios, employers, or use cases not described in PERSONA_RESEARCH.md\n  - If the BA asks about a situation the persona hasn't experienced → say \"I haven't encountered that\"\n  - If the BA's question reveals the need doesn't make sense → honestly admit it: \"Actually, now that you ask, I don't really need that\"\n  - If the need IS genuine → defend it with specific examples from the persona's described background",
+        "Rules for the BA role:\n  - Ask workflow questions, NOT engineering questions\n  - Do NOT ask \"who is the recipient\" directly — derive it from task chain answers\n  - Do NOT ask \"is there a simpler alternative\" directly — derive it from current workaround answers\n  - Follow up on vague answers with \"can you be more specific?\" or \"when exactly?\"\n  - If a persona says \"sometimes\" or \"might\" → ask for frequency and concrete examples\n  - Don't accept hypothetical scenarios — ask \"has this actually happened to you?\"\n  - For any feature involving file upload/input: ALWAYS ask about artifact origin — what tool creates it, what's the native format. The platform should accept the source format, not derivative formats. If a user says they upload PDF but created it in Word, challenge: \"Could you upload the Word file directly?\"\n  - In BA Analysis: Do NOT invent scenarios that no persona described to justify keeping a feature or format. If all personas say they don't need X, the conclusion is REMOVED, not 'fallback for edge cases'. Conclusions must be grounded in dialogue evidence only."
+      ],
+      "outputContract": [
+        "BA_DIALOGUE.md with one ## section per persona, and within each persona one ### subsection per requirement.",
+        "Each requirement subsection must contain a multi-turn Dialogue block and a BA Analysis (internal) block.",
+        "BA Analysis must include: task chain finding, frequency finding, current workaround finding, and a conclusion (VALIDATED or REMOVED with reason).",
+        "At least one PRIORITY question (\"pick your top 3\") must be asked per persona.",
+        "VALIDATED_REQUIREMENTS.md with one ## section per persona containing a summary table.",
+        "Each table row must have columns: #, Requirement, Status (VALIDATED or REMOVED), Evidence (traced to dialogue).",
+        "No TODO or placeholder markers in the final output."
+      ],
+      "outputExample": {
+        "BA_DIALOGUE_section": "## Persona: Wei Chen\n\n### Requirement: Chinese Cover Letter\n**Dialogue:**\nBA: Walk me through what happens after you find a job you want to apply for.\nWei: I read the job description, then write a cover letter, customize my resume, and submit on Seek or the company website.\nBA: What language do you write the cover letter in?\nWei: English, because all the job listings are in English.\nBA: When was the last time you needed a Chinese version of your cover letter?\nWei: Hmm... I guess I haven't actually needed one for job applications.\nBA: Is there any other situation where you'd use a Chinese cover letter?\nWei: Maybe to show my parents what I'm applying for? But that's not really a cover letter need.\nBA: How often does that come up?\nWei: Rarely. They don't really need to see the cover letter.\n\n**BA Analysis (internal):**\n- Task chain: Cover letter is written in English → submitted to English-speaking employer. Chinese version does not appear in the application workflow.\n- Frequency: Never needed for actual job applications.\n- Current workaround: Not applicable — the need doesn't exist in the job application context.\n- Conclusion: REMOVED — Chinese cover letter is not part of any real job application workflow for this persona in the Australian market.",
+        "VALIDATED_REQUIREMENTS_section": "## Wei Chen — Validated Requirements\n\n| # | Requirement | Status | Evidence |\n|---|-------------|--------|----------|\n| 1 | Browse jobs without registration | VALIDATED | Task chain: first step in every job search session |\n| 2 | Visa eligibility badges | VALIDATED | Frequency: checked on every job listing, critical filter |\n| 3 | English cover letter | VALIDATED | Task chain: core step before every application |\n| 4 | Chinese cover letter | REMOVED | Not in task chain; frequency: never needed for applications |\n| 5 | PDF resume upload | REMOVED | Source file is DOCX; PDF is unnecessary intermediate format |\n| 6 | Match scoring | VALIDATED | Priority: top 3 feature; frequency: every session |"
+      }
+    },
+    "review-dialogue-quality": {
+      "goal": "Review whether the BA-persona dialogues are genuine, deep enough, and lead to correct conclusions.",
+      "taskBody": [
+        "Read BA_DIALOGUE.md and VALIDATED_REQUIREMENTS.md produced by the BA-persona dialogue checkpoint.",
+        "Read PERSONA_RESEARCH.md as the ground truth for persona backgrounds and stated needs.",
+        "Evaluate each dialogue against the checklist below.",
+        "For each failed checklist item, provide specific examples of what went wrong and what a correct dialogue would look like.",
+        "Write a verdict (approved, revision, or blocked) and a debate section with detailed reasoning."
+      ],
+      "checklist": [
+        "BA used workflow questions (task chain, last time, frequency, workaround, priority), NOT engineering questions (\"who receives the output?\")",
+        "BA followed up on vague answers — no \"sometimes\" or \"maybe\" accepted without concrete examples",
+        "Persona did not invent scenarios not in PERSONA_RESEARCH.md to justify requirements",
+        "Persona honestly admitted when a need was hypothetical or low-frequency",
+        "Each REMOVED requirement has a clear task-chain or frequency justification",
+        "Each VALIDATED requirement has evidence from the dialogue (not assumed)",
+        "BA asked about current workarounds for every non-trivial requirement",
+        "At least one \"priority: pick your top 3\" question was asked per persona",
+        "The dialogue feels like a real conversation, not a checklist interrogation",
+        "For every feature involving file upload or document input, BA asked about ARTIFACT ORIGIN — what tool created it, what is the native format, why convert. If BA did not ask this for an upload feature, FAIL this item."
+      ],
+      "reasonDimensions": [
+        "workflow-methodology",
+        "follow-up-depth",
+        "persona-honesty",
+        "artifact-origin-coverage",
+        "conclusion-validity",
+        "evidence-traceability"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All dialogues used proper workflow methodology (task chain, last time, frequency, workaround, priority).",
+          "Conclusions are evidence-based — every VALIDATED and REMOVED label can be traced to a specific dialogue exchange.",
+          "No invented scenarios — persona stayed grounded in PERSONA_RESEARCH.md throughout."
+        ],
+        "revision": [
+          "Some dialogues were too shallow — accepted vague answers like \"sometimes\" or \"might\" without asking for frequency and concrete examples.",
+          "Or persona invented justifications not supported by PERSONA_RESEARCH.md to keep a requirement alive.",
+          "Redo the specific flagged dialogues only."
+        ],
+        "blocked": [
+          "BA used engineering questions instead of workflow questions (e.g., asked \"who is the recipient\" directly instead of deriving it from task chain).",
+          "Or persona fabricated extensive scenarios not grounded in PERSONA_RESEARCH.md to justify multiple requirements."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array.",
+        "A debate_section.md file with the QA reasoning for each persona-requirement dialogue evaluated.",
+        "For revision verdicts, the next_hint must list the specific persona-requirement dialogues to redo."
+      ],
+      "outputExample": {
+        "verdict": "revision",
+        "summary": "3 of 4 personas have well-conducted dialogues. Wei Chen's Chinese cover letter dialogue correctly identified a REMOVED requirement. However, Raj Patel's qualification recognition dialogue accepted a vague 'sometimes I worry about this' without asking for frequency or a concrete last-time example.",
+        "reasons": [
+          {
+            "dimension": "workflow-methodology",
+            "pass": true,
+            "detail": "All dialogues used task chain and frequency questions. No engineering questions detected."
+          },
+          {
+            "dimension": "follow-up-depth",
+            "pass": false,
+            "detail": "Raj Patel Requirement 4 (qualification recognition): BA accepted 'sometimes I worry about recognition' without asking 'when was the last time this actually happened?' or 'how often does this come up in practice?'"
+          },
+          {
+            "dimension": "persona-honesty",
+            "pass": true,
+            "detail": "All personas stayed within PERSONA_RESEARCH.md bounds. No invented employers, job boards, or scenarios."
+          },
+          {
+            "dimension": "conclusion-validity",
+            "pass": true,
+            "detail": "All REMOVED labels have task-chain or frequency evidence. Wei Chen Chinese cover letter correctly identified as not in workflow."
+          },
+          {
+            "dimension": "evidence-traceability",
+            "pass": false,
+            "detail": "Raj Patel Requirement 4: VALIDATED label not supported by evidence — the dialogue shows only hypothetical concern, no concrete instance."
+          }
+        ],
+        "target_ref": "BA_DIALOGUE.md",
+        "next_hint": "Redo Raj Patel Requirement 4 dialogue. Ask for a concrete last-time example and frequency. If the concern is purely hypothetical, change status to REMOVED."
+      }
+    },
+    "redo-dialogue": {
+      "goal": "Redo the BA-persona dialogues that were flagged as insufficient by the QA review.",
+      "taskBody": [
+        "Read the verdict to identify which persona-requirement dialogues need to be redone.",
+        "Read the debate section for specific QA feedback on what went wrong in each flagged dialogue.",
+        "For each flagged dialogue, conduct a new deeper conversation addressing the specific QA feedback.",
+        "Keep all unflagged dialogues unchanged in BA_DIALOGUE.md.",
+        "Update VALIDATED_REQUIREMENTS.md with any changed conclusions from the redone dialogues."
+      ],
+      "preservationRules": [
+        "Do not modify dialogues that passed QA review.",
+        "Do not change VALIDATED/REMOVED status for requirements that QA confirmed.",
+        "Only redo the specific dialogues flagged in the verdict.",
+        "Do not invent new requirements or personas not in PERSONA_RESEARCH.md."
+      ],
+      "outputContract": [
+        "Updated BA_DIALOGUE.md with redone dialogues replacing only the flagged sections.",
+        "Updated VALIDATED_REQUIREMENTS.md with any status changes from the redone dialogues.",
+        "No TODO or placeholder markers in the final output.",
+        "Unflagged dialogues must be identical to their previous versions."
+      ]
+    },
+    "publish-requirements": {
+      "goal": "Verify and publish the finalized validated requirements.",
+      "taskBody": [
+        "Verify that VALIDATED_REQUIREMENTS.md exists and is non-empty.",
+        "Verify that VALIDATED_REQUIREMENTS.md contains at least one persona section with a requirements table.",
+        "Copy the file to its canonical publish target.",
+        "Report pass/fail for each verification check."
+      ],
+      "outputContract": [
+        "The canonical artifact is published to its target path.",
+        "No files are modified during verification; only copied."
+      ]
+    }
+  }
+}

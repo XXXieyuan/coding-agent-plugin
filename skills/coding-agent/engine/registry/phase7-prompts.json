@@ -1,0 +1,187 @@
+{
+  "version": 2,
+  "phase": "7",
+  "description": "Phase 7 prompt registry: integration and acceptance testing with self-repair loop. Tests are executed by code-driven runners (run-review.js), analyzed by agents, and failures are fixed in-place before re-testing.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is 'blocked', stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Write complete, working code — no TODO, no placeholder, no stub implementations.",
+      "Follow existing code patterns and conventions in the codebase.",
+      "Cite specific evidence from authoritative inputs when making design decisions."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rubber-stamp. If everything looks perfect, look harder."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "analyze-results": {
+      "goal": "Analyze test execution results and produce a verdict plus REVIEW.md report.",
+      "taskBody": [
+        "PHASE 1 — READ ALL RESULTS: Do not form opinions until you have read everything.",
+        "  1. Read review-summary.json — this contains results for ALL test cases.",
+        "  2. For each FAIL result: note the test ID, expected vs actual, error message.",
+        "  3. For each SKIP result: note why it was skipped (missing runner, manual test, etc.).",
+        "  4. Read the relevant TEST_PLAN files to understand what each test was supposed to verify.",
+        "  5. Read INTERFACE_CONTRACT.md for contract-related failures.",
+        "",
+        "PHASE 2 — CHECK COVERAGE FIRST:",
+        "  Count how many tests from the registry actually produced results (PASS, FAIL, or SKIP).",
+        "  Count how many tests have NO result at all (not executed).",
+        "  CRITICAL: If more than 30% of registered tests have NO result, the test run is incomplete.",
+        "  An incomplete test run MUST receive verdict 'blocked' with reason 'insufficient test coverage'.",
+        "  Do NOT approve based on partial results — passing 27 out of 74 tests is NOT approval-worthy.",
+        "  Specifically check: are there ANY E2E tests (F-xx) with results? If zero E2E tests ran, that alone is grounds for blocked.",
+        "",
+        "PHASE 3 — CLASSIFY FAILURES (only if coverage is sufficient):",
+        "  For each failing test, determine:",
+        "  - Is this a code bug? (wrong response shape, missing middleware, logic error)",
+        "  - Is this an infra gap? (missing runner, missing dependency like Playwright)",
+        "  - Is this a test plan issue? (test expects something the contract doesn't define)",
+        "  Classify each failure with: testId, category (code-bug|infra-gap|test-plan-issue), severity (critical|major|minor), suspected file(s).",
+        "",
+        "PHASE 4 — PRODUCE OUTPUTS:",
+        "  1. Write verdict.json with the standard format.",
+        "  2. Write REVIEW.md with 8 sections: Overall Verdict, Summary Table, Backend Results, Frontend Results, Security Results, E2E Results, Failed Test Details, Recommendations.",
+        "  3. The 'reasons' array in verdict.json must include a 'failedTests' field listing the specific test IDs that failed.",
+        "  4. The 'reasons' array must include a 'files' field listing suspected source files for each failure category."
+      ],
+      "checklist": [
+        "Test coverage: at least 70% of registered tests have results. E2E tests (F-xx) must have been executed.",
+        "All critical tests passed (auth, data integrity, injection prevention).",
+        "All contract tests match INTERFACE_CONTRACT.md response shapes.",
+        "All persona journey tests complete the full flow.",
+        "No regressions from previously passing tests."
+      ],
+      "reasonDimensions": [
+        "test-coverage",
+        "critical-tests",
+        "contract-conformance",
+        "journey-completeness",
+        "regression-check"
+      ],
+      "verdictRules": {
+        "approved": [
+          "At least 70% of registered tests must have results (PASS, FAIL, or SKIP). Below this = blocked.",
+          "All E2E tests (F-xx) must have been executed. Zero E2E results = blocked.",
+          "All tests with results pass (PASS or SKIP with valid reason). Zero code-bug failures.",
+          "SKIP results are acceptable only for infra-gap (missing Playwright) or manual tests."
+        ],
+        "revision": [
+          "One or more code-bug failures found. These can be fixed in the self-repair loop.",
+          "The verdict MUST list every failing test ID and the suspected source file(s) to fix.",
+          "Do NOT give revision for infra-gap failures — those are not fixable by the code agent."
+        ],
+        "blocked": [
+          "Critical security or data integrity failures that indicate architectural problems.",
+          "Test infrastructure failures that prevent reliable test execution.",
+          "More than 30% of registered tests have no result — test run is incomplete.",
+          "Zero E2E tests (F-xx) executed — cannot approve without integration coverage.",
+          "More than 50% of executed tests failing — suggests Phase 6 output is fundamentally broken."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail, failedTests, files}), target_ref, next_hint.",
+        "A Markdown file (REVIEW.md) with 8 required sections.",
+        "The failedTests field MUST list specific test IDs (T-xx, S-xx, R-xx, F-xx) for each failing dimension.",
+        "The files field MUST list specific source file paths suspected of causing the failures.",
+        "Verdict must be one of: approved, revision, blocked."
+      ]
+    },
+    "re-analyze-results": {
+      "goal": "Re-analyze test results after a fix pass. Focus on whether previously-failing tests now pass.",
+      "taskBody": [
+        "This is a RE-ANALYSIS after a fix pass. Previous test failures were identified and code was fixed.",
+        "",
+        "PHASE 1 — READ RESULTS AND PREVIOUS VERDICT:",
+        "  1. Read the PREVIOUS REVIEW FEEDBACK section at the end of this prompt.",
+        "  2. Read the new review-summary.json from the latest test run.",
+        "  3. For each previously-failing test ID: check if it now passes.",
+        "",
+        "PHASE 2 — CLASSIFY REMAINING FAILURES:",
+        "  - Previously FAIL → now PASS: fixed, note in summary.",
+        "  - Previously FAIL → still FAIL: fix incomplete, detail what's still wrong.",
+        "  - Previously PASS → now FAIL: REGRESSION, flag as critical.",
+        "  - New FAIL not seen before: new issue introduced by fix, flag clearly.",
+        "",
+        "PHASE 3 — PRODUCE OUTPUTS:",
+        "  1. Update verdict.json — approved if all code-bug failures resolved, revision if remaining.",
+        "  2. Update REVIEW.md with current state.",
+        "  CRITICAL: A test that was PASS before and is still PASS is fine — do not invent problems."
+      ],
+      "checklist": [
+        "Previously-failing tests are now fixed.",
+        "No regressions — previously-passing tests still pass.",
+        "No new failures introduced by the fix.",
+        "REVIEW.md accurately reflects current test state."
+      ],
+      "reasonDimensions": [
+        "critical-tests",
+        "contract-conformance",
+        "journey-completeness",
+        "regression-check"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All previously-failing code-bug tests now pass.",
+          "No regressions. No new failures."
+        ],
+        "revision": [
+          "Some fixes are incomplete or introduced regressions.",
+          "MUST list remaining failing test IDs and suspected files."
+        ],
+        "blocked": [
+          "Fixes caused more failures than they resolved.",
+          "Fundamental issues revealed by repeated test failures."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with the standard format including failedTests and files fields.",
+        "An updated REVIEW.md reflecting the current test state.",
+        "Verdict must be one of: approved, revision, blocked."
+      ]
+    },
+    "fix-test-failures": {
+      "goal": "Fix the code bugs identified by the test analysis. Do NOT modify test infrastructure or test plans.",
+      "taskBody": [
+        "PHASE 1 — UNDERSTAND THE FAILURES: Read before you touch anything.",
+        "  1. Read the verdict.json from the analysis — note every failing test ID and suspected file.",
+        "  2. Read REVIEW.md — the Failed Test Details section has expected vs actual for each failure.",
+        "  3. Read review-summary.json for the raw test output and error messages.",
+        "  4. For each suspected source file: READ IT FULLY before making changes.",
+        "  5. Read INTERFACE_CONTRACT.md if any failure involves response shapes.",
+        "",
+        "PHASE 2 — TARGETED FIX: Make the minimum change needed.",
+        "  1. Fix ONLY the code bugs causing test failures. Do NOT fix infra-gap or test-plan-issue failures.",
+        "  2. Do NOT modify test files, test runners, or test-registry.json.",
+        "  3. Do NOT refactor or rewrite code beyond what is needed to fix the specific failure.",
+        "  4. RIPPLE RULE: When changing error codes, constants, field names — grep all references and update together.",
+        "  5. Match INTERFACE_CONTRACT.md response shapes exactly for contract failures.",
+        "",
+        "PHASE 3 — VERIFY: Confirm fixes and no regressions.",
+        "  1. Run syntax checks on every modified file.",
+        "  2. Verify the application still loads without errors.",
+        "  3. For each failing test: mentally trace through the fix to confirm it addresses the root cause."
+      ],
+      "outputContract": [
+        "Only source code files should be modified — never test runners, test registry, or test plans.",
+        "Every modified source file must pass syntax validation.",
+        "Application must still load after fixes.",
+        "Fixes must directly address the failing test IDs from the verdict."
+      ]
+    }
+  }
+}

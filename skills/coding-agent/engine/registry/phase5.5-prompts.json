@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "phase": "5.5",
+  "description": "Phase 5.5 prompt registry: 4 focused test plans (backend, frontend, security, E2E) with per-domain draft/review/revise cycles and a cross-check gate.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is 'blocked', stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions.",
+      "If the test plan reveals untestable requirements, flag them in a Notes section rather than silently omitting coverage.",
+      "EXECUTABILITY RULE: Every test you write MUST be implementable as a JS function in a Phase 7 test runner. If a test cannot be verified programmatically (e.g., 'check pixel-level spacing', 'verify font weight is 500'), it is NOT a valid test — omit it or merge it into a broader structural check.",
+      "BUDGET RULE: Aim for 10-25 tests per plan, not 50+. Combine related checks into single tests (e.g., one test for 'all 400 validation errors' instead of one test per validation rule). Prefer fewer, broader integration tests over many narrow unit-like checks. A test that verifies 5 things is better than 5 tests that each verify 1 thing.",
+      "PRACTICALITY RULE: Do not test CSS pixel values, font weights, box-shadow, border-radius, or specific spacing — these are not verifiable by automated runners. Screenshot tests should verify structural presence (element exists, is visible) not visual design details.",
+      "PHASE 7 BRIDGE: Each test's Verify-method must map to an existing Phase 7 runner capability. The test description must contain enough detail for a developer to write the JS test handler in under 5 minutes. Include: what HTTP call to make, what assertion to check, what seed data is needed."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "draft-backend-tests": {
+      "goal": "Produce a focused, executable backend test plan with 10-25 tests covering the feature's critical paths.",
+      "taskBody": [
+        "Read PLAN_OUTPUT.md for per-module acceptance criteria and spike results (performance baselines).",
+        "Read INTERFACE_CONTRACT.md for every endpoint's request/response schema.",
+        "Read SYSTEM_DESIGN.md for architecture constraints (WAL mode, rate limits, session config).",
+        "Read WBS.md for backend task IDs to reference.",
+        "Test ID prefix: T- for technical tests.",
+        "Every test must have: ID, Description, Expected Result, Validates (WBS task ID), Verify-method.",
+        "Verify-methods for this plan: unit-test, integration-test, contract, function-run.",
+        "Include: repo layer tests (combine filter/sort/edge cases into a few tests), endpoint contract tests (group success + error paths per endpoint), middleware tests (rate limiter, validation), auth boundary tests.",
+        "CONSOLIDATION: Group related assertions into single tests. E.g., 'T-03: All validation errors return 400' tests every invalid input in one test, not one test per input. Aim for 10-25 total tests.",
+        "IMPLEMENTATION HINT: For each test, describe the exact function call or HTTP request and the assertion, so Phase 7 runner can implement it as a JS function in under 5 minutes.",
+        "Traceability: WBS task coverage matrix at the end."
+      ],
+      "outputContract": [
+        "A single Markdown file (TEST_PLAN_BACKEND.md) written to the declared output path.",
+        "Every test has: ID (T-xx), Description, Expected Result, Validates, Verify-method.",
+        "Verify-methods restricted to: unit-test, integration-test, contract, function-run.",
+        "Each CONTRACT endpoint has at least one test (but multiple endpoints can share a test).",
+        "Total test count should be 10-25. If you have more than 25, consolidate related tests.",
+        "WBS task coverage matrix present at the end.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "review-backend-tests": {
+      "goal": "Verify the backend test plan has complete coverage across API contracts, acceptance criteria, performance baselines, auth, and rate limits.",
+      "checklist": [
+        "Every CONTRACT endpoint has at least 1 contract/function-run test.",
+        "Every PLAN_OUTPUT module has acceptance criteria tests.",
+        "Spike baselines have performance tests (e.g., cosine similarity < 500ms).",
+        "All auth levels (public, optionalAuth, requireAuth, requireAdmin) tested.",
+        "Rate limit tests for all rate-limited endpoints.",
+        "WBS backend tasks all referenced by at least 1 test."
+      ],
+      "reasonDimensions": [
+        "endpoint-coverage",
+        "acceptance-criteria",
+        "performance-baselines",
+        "auth-coverage",
+        "rate-limit-coverage",
+        "wbs-traceability"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All 6 checklist items pass.",
+          "Zero coverage gaps found."
+        ],
+        "revision": [
+          "Coverage gaps found but fixable: missing tests, missing endpoints, incomplete auth coverage.",
+          "The overall test plan structure is sound."
+        ],
+        "blocked": [
+          "Fundamental coverage problems: entire test categories missing, plan structure incompatible with CONTRACT.",
+          "The test plan needs to be rebuilt rather than patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array mapped to its corresponding dimension.",
+        "A Markdown debate section file (debate_section.md) summarizing the coverage analysis findings."
+      ]
+    },
+    "revise-backend-tests": {
+      "goal": "Revise TEST_PLAN_BACKEND.md per review feedback.",
+      "taskBody": [
+        "Read the review verdict from P5.5.A2.",
+        "Read the current TEST_PLAN_BACKEND.md.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Add missing tests for any uncovered endpoints, acceptance criteria, or WBS tasks.",
+        "Ensure all new tests have valid verify-methods (unit-test, integration-test, contract, function-run).",
+        "Do not alter tests or sections that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any test that was not flagged in the review.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve test IDs for existing tests — only add new IDs for new tests.",
+        "Do not remove coverage entries that passed review."
+      ],
+      "outputContract": [
+        "A revised Markdown file (TEST_PLAN_BACKEND.md) at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced.",
+        "All previously passing checklist items must still pass."
+      ]
+    },
+    "draft-frontend-tests": {
+      "goal": "Produce a focused, executable frontend test plan with 10-20 screenshot tests verifying structural correctness, not visual design details.",
+      "taskBody": [
+        "Read DESIGN.md for pages and key states.",
+        "Read INTERFACE_CONTRACT.md for what data the FE receives.",
+        "Read WBS.md for frontend task IDs to reference.",
+        "Test ID prefix: S- for surface/screenshot tests.",
+        "Verify-methods for this plan: screenshot, screenshot-async, visual-sanity.",
+        "WHAT TO TEST: Page loads (HTTP 200), key elements exist (nav, chart, form, table), data renders (not empty), responsive layout works (desktop + mobile for main page only). These are verifiable by Playwright selectors.",
+        "WHAT NOT TO TEST: CSS pixel values, font weights, box-shadow, border-radius, spacing measurements, colour hex values, animation timing. These cannot be verified by the screenshot runner — it checks element presence, not visual appearance.",
+        "ASYNC TESTS: Only test genuinely async state transitions that are user-visible (e.g., filter updates chart). Do not create before/after tests for every possible loading state.",
+        "CONSOLIDATION: One test per page is fine if it checks multiple elements. Do not create separate tests for each UI element on the same page. Aim for 10-20 total tests.",
+        "Traceability: DESIGN.md page coverage matrix at the end."
+      ],
+      "outputContract": [
+        "A single Markdown file (TEST_PLAN_FRONTEND.md) written to the declared output path.",
+        "Every test has: ID (S-xx), Description, Expected Result, Validates (WBS task ID), Verify-method.",
+        "Verify-methods restricted to: screenshot, screenshot-async, visual-sanity.",
+        "Every new page has at least one screenshot test. Desktop + mobile only for the primary page.",
+        "Expected Result describes element PRESENCE checks (CSS selectors or text content), not visual style.",
+        "Total test count should be 10-20. If you have more than 20, consolidate.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "review-frontend-tests": {
+      "goal": "Verify the frontend test plan has practical, executable coverage of new pages and key interactions.",
+      "checklist": [
+        "Every new page has at least one screenshot test checking structural element presence.",
+        "Primary page tested at desktop (1440) and mobile (375).",
+        "Key async interactions (filter updates, form submissions) have screenshot-async tests.",
+        "Tests describe element presence checks (selectors/text), not CSS visual properties.",
+        "Total test count is 10-20 (flag if over 25 — likely over-specified)."
+      ],
+      "reasonDimensions": [
+        "page-coverage",
+        "async-state-coverage",
+        "executability",
+        "test-budget",
+        "verify-method-correctness"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All 7 checklist items pass.",
+          "Zero coverage gaps found."
+        ],
+        "revision": [
+          "Coverage gaps found but fixable: missing pages, missing async states, incomplete component states.",
+          "The overall test plan structure is sound."
+        ],
+        "blocked": [
+          "Fundamental coverage problems: entire pages or component categories missing, plan structure incompatible with DESIGN.md.",
+          "The test plan needs to be rebuilt rather than patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array mapped to its corresponding dimension.",
+        "A Markdown debate section file (debate_section.md) summarizing the coverage analysis findings."
+      ]
+    },
+    "revise-frontend-tests": {
+      "goal": "Revise TEST_PLAN_FRONTEND.md per review feedback.",
+      "taskBody": [
+        "Read the review verdict from P5.5.B2.",
+        "Read the current TEST_PLAN_FRONTEND.md.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Add missing tests for any uncovered pages, async states, or component states.",
+        "Ensure all new tests have valid verify-methods (screenshot, screenshot-async, visual-sanity).",
+        "Do not alter tests or sections that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any test that was not flagged in the review.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve test IDs for existing tests — only add new IDs for new tests.",
+        "Do not remove coverage entries that passed review."
+      ],
+      "outputContract": [
+        "A revised Markdown file (TEST_PLAN_FRONTEND.md) at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced.",
+        "All previously passing checklist items must still pass."
+      ]
+    },
+    "draft-security-tests": {
+      "goal": "Produce 8-15 security tests covering the feature's attack surface, executable via code or HTTP calls.",
+      "taskBody": [
+        "Read SYSTEM_DESIGN.md for security design (auth mechanism, CSRF, sanitization).",
+        "Read INTERFACE_CONTRACT.md for all user input points (attack surface).",
+        "Read WBS.md for security-related task IDs to reference.",
+        "Test ID prefix: R- for risk/security tests.",
+        "Verify-methods for this plan: unit-test, integration-test, function-run.",
+        "Include: SQL injection (all user inputs in one test), XSS (sanitization check), auth boundary (protected routes), input validation (all invalid inputs in one test), rate limiting.",
+        "CONSOLIDATION: Group all SQL injection vectors into one test, all auth bypass attempts into one test, etc. Aim for 8-15 total tests.",
+        "IMPLEMENTATION HINT: For injection tests, describe the exact malicious input and the expected safe output. For auth tests, describe the HTTP call without auth and the expected 401/403."
+      ],
+      "outputContract": [
+        "A single Markdown file (TEST_PLAN_SECURITY.md) written to the declared output path.",
+        "Every test has: ID (R-xx), Description, Expected Result, Validates (WBS task ID), Verify-method.",
+        "Verify-methods restricted to: unit-test, integration-test, function-run.",
+        "OWASP Top 10 applicable items covered (group related vectors into single tests).",
+        "Total test count should be 8-15. If you have more than 15, consolidate.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "review-security-tests": {
+      "goal": "Verify the security test plan has complete coverage across OWASP categories, input validation, file upload, subprocess security, and error leakage.",
+      "checklist": [
+        "OWASP Top 10 applicable items covered (injection, broken auth, sensitive data, XSS, CSRF, IDOR minimum).",
+        "All user input entry points have injection tests.",
+        "File upload tests verify DOCX-only (PDF rejected with 400).",
+        "Subprocess command injection tested (scraper platform whitelist).",
+        "Error responses don't leak stack traces or internal paths."
+      ],
+      "reasonDimensions": [
+        "owasp-coverage",
+        "input-validation",
+        "file-upload",
+        "subprocess-security",
+        "error-leakage"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All 5 checklist items pass.",
+          "Zero coverage gaps found."
+        ],
+        "revision": [
+          "Coverage gaps found but fixable: missing OWASP categories, incomplete input validation tests.",
+          "The overall test plan structure is sound."
+        ],
+        "blocked": [
+          "Fundamental coverage problems: entire OWASP categories missing, plan structure incompatible with attack surface.",
+          "The test plan needs to be rebuilt rather than patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array mapped to its corresponding dimension.",
+        "A Markdown debate section file (debate_section.md) summarizing the coverage analysis findings."
+      ]
+    },
+    "revise-security-tests": {
+      "goal": "Revise TEST_PLAN_SECURITY.md per review feedback.",
+      "taskBody": [
+        "Read the review verdict from P5.5.C2.",
+        "Read the current TEST_PLAN_SECURITY.md.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Add missing tests for any uncovered OWASP categories, input points, or attack vectors.",
+        "Ensure all new tests have valid verify-methods (unit-test, integration-test, function-run).",
+        "Do not alter tests or sections that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any test that was not flagged in the review.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve test IDs for existing tests — only add new IDs for new tests.",
+        "Do not remove coverage entries that passed review."
+      ],
+      "outputContract": [
+        "A revised Markdown file (TEST_PLAN_SECURITY.md) at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced.",
+        "All previously passing checklist items must still pass."
+      ]
+    },
+    "draft-e2e-tests": {
+      "goal": "Produce 8-15 end-to-end test cases covering the feature's key user journeys, executable via HTTP calls.",
+      "taskBody": [
+        "Read PERSONA_STORIES.md for relevant user stories.",
+        "Read INTERFACE_CONTRACT.md for API interactions.",
+        "Read WBS.md for task IDs to reference.",
+        "Test ID prefix: F- for functional/flow tests.",
+        "Verify-methods for this plan: function-run (HTTP-level).",
+        "Every test must specify preconditions: DB state (seeded data), auth state (anonymous/user/admin).",
+        "CONSOLIDATION: One test per user journey, not one test per step. A journey test can verify multiple assertions (register -> upload -> score -> verify). Aim for 8-15 total tests.",
+        "IMPLEMENTATION HINT: Describe the exact HTTP calls (method, path, body, headers) and assertions (status code, response fields) so a developer can implement the test handler in under 5 minutes.",
+        "Tests should cover: happy path, error paths (auth, validation, empty data), and the feature's unique value proposition."
+      ],
+      "outputContract": [
+        "A single Markdown file (TEST_PLAN_E2E.md) written to the declared output path.",
+        "Every test has: ID (F-xx), Description, Preconditions, Expected Result, Validates (WBS task ID), Verify-method.",
+        "Verify-methods restricted to: function-run.",
+        "Total test count should be 8-15. If you have more than 15, consolidate journeys.",
+        "Every F-test has preconditions and specific HTTP calls to make.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "review-e2e-tests": {
+      "goal": "Verify the E2E test plan has complete coverage across persona stories, preconditions, verify-methods, cross-persona flows, and auth transitions.",
+      "checklist": [
+        "Every PERSONA_STORIES.md story has at least 1 F-test.",
+        "Every F-test has preconditions (app state, auth state, seed data).",
+        "Every F-test has a verify-method (function-run or screenshot-async).",
+        "Cross-persona flows are tested (e.g., admin runs scraper -> user sees new jobs).",
+        "Auth state transitions tested (anonymous -> register -> login -> use features)."
+      ],
+      "reasonDimensions": [
+        "story-coverage",
+        "precondition-completeness",
+        "verify-method",
+        "cross-persona-flows",
+        "auth-transitions"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All 5 checklist items pass.",
+          "Zero coverage gaps found."
+        ],
+        "revision": [
+          "Coverage gaps found but fixable: missing stories, incomplete preconditions, missing cross-persona flows.",
+          "The overall test plan structure is sound."
+        ],
+        "blocked": [
+          "Fundamental coverage problems: entire persona categories missing, plan structure incompatible with PERSONA_STORIES.md.",
+          "The test plan needs to be rebuilt rather than patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array mapped to its corresponding dimension.",
+        "A Markdown debate section file (debate_section.md) summarizing the coverage analysis findings."
+      ]
+    },
+    "revise-e2e-tests": {
+      "goal": "Revise TEST_PLAN_E2E.md per review feedback.",
+      "taskBody": [
+        "Read the review verdict from P5.5.D2.",
+        "Read the current TEST_PLAN_E2E.md.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Add missing tests for any uncovered persona stories, cross-persona flows, or auth transitions.",
+        "Ensure all new tests have valid verify-methods (function-run, screenshot-async).",
+        "Do not alter tests or sections that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any test that was not flagged in the review.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve test IDs for existing tests — only add new IDs for new tests.",
+        "Do not remove coverage entries that passed review."
+      ],
+      "outputContract": [
+        "A revised Markdown file (TEST_PLAN_E2E.md) at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced.",
+        "All previously passing checklist items must still pass."
+      ]
+    },
+    "cross-check-all-plans": {
+      "goal": "Cross-check all 4 test plans together for coverage gaps and redundancy.",
+      "checklist": [
+        "WBS coverage: union of all 4 plans covers every WBS task.",
+        "No orphan tests: every test references a valid WBS task, CONTRACT endpoint, DESIGN page, or PERSONA story.",
+        "No significant redundancy: same test case not duplicated across plans (some overlap at boundaries is OK).",
+        "CONTRACT full coverage: every endpoint tested by at least backend (contract) OR e2e (function-run).",
+        "DESIGN full coverage: every page and async state tested by at least frontend (screenshot) OR e2e (screenshot-async)."
+      ],
+      "reasonDimensions": [
+        "wbs-full-coverage",
+        "reference-validity",
+        "redundancy",
+        "contract-coverage",
+        "design-coverage"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All 5 checklist items pass.",
+          "Zero coverage gaps found across the union of all plans."
+        ],
+        "revision": [
+          "Coverage gaps found across plans. The verdict must specify WHICH sub-plan needs fixing via target_ref (e.g., TEST_PLAN_BACKEND.md).",
+          "Gaps are fixable within an individual plan."
+        ],
+        "blocked": [
+          "Fundamental cross-plan incompatibilities: conflicting test IDs, irreconcilable coverage gaps.",
+          "Multiple plans need to be rebuilt."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array mapped to its corresponding dimension.",
+        "If verdict is 'revision', target_ref MUST specify which sub-plan file needs fixing (e.g., TEST_PLAN_BACKEND.md)."
+      ]
+    }
+  }
+}

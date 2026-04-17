@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "phase": "1",
+  "description": "Phase 1 prompt registry: Vision — produce a product vision document with features, tiers, success metrics, and scope grounded in validated persona requirements.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is blocked, stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "draft-vision": {
+      "goal": "Produce a comprehensive product vision document grounded in validated persona requirements.",
+      "taskBody": [
+        "Read REQUIREMENTS.md for the project's overall scope and goals.",
+        "Read PERSONA_RESEARCH.md for persona details (backgrounds, goals, pain points).",
+        "Read VALIDATED_REQUIREMENTS.md CAREFULLY — this is the BA-validated list. Only include features that are VALIDATED. Do NOT include features marked REMOVED.",
+        "Produce VISION.md with all required sections."
+      ],
+      "requiredSections": [
+        "Mission Statement: one-paragraph product vision.",
+        "Target Personas: summary of each persona and their validated needs (reference VALIDATED_REQUIREMENTS.md).",
+        "Feature Scope with Tier Classification:\n  - Tier 1 (Launch Blockers): features without which the product cannot launch.\n  - Tier 2 (Fast-Follow): features to add within 2 weeks post-launch.\n  - Tier 3 (MVP Complete): features that complete the MVP experience.\n  - Each feature must trace to a VALIDATED requirement and at least one persona.",
+        "Success Metrics: measurable KPIs per feature tier.",
+        "Key Decisions: important product decisions with rationale.",
+        "Out of Scope: explicitly list what is NOT being built (including REMOVED requirements with reason).",
+        "Risks: identified risks with mitigation strategies."
+      ],
+      "outputContract": [
+        "Single Markdown file with all required sections.",
+        "Every feature must cite its VALIDATED_REQUIREMENTS.md entry.",
+        "REMOVED requirements must appear in 'Out of Scope' section with the BA-validated reason.",
+        "No features that were REMOVED in VALIDATED_REQUIREMENTS.md may appear in any Tier."
+      ]
+    },
+    "review-vision": {
+      "goal": "Review VISION.md for alignment with validated requirements, scope discipline, and completeness.",
+      "taskBody": [
+        "Read REQUIREMENTS.md, PERSONA_RESEARCH.md, and VALIDATED_REQUIREMENTS.md as ground truth.",
+        "Read VISION.md produced by the draft-vision checkpoint.",
+        "Evaluate VISION.md against the checklist below.",
+        "For each failed checklist item, provide specific examples of what went wrong.",
+        "Write a verdict (approved, revision, or blocked) and a debate section with detailed reasoning."
+      ],
+      "checklist": [
+        "Every Tier 1 feature traces to a VALIDATED requirement (not REMOVED, not invented).",
+        "No REMOVED requirement appears in any Tier (must be in Out of Scope instead).",
+        "Every persona has at least one Tier 1 feature addressing their primary goal.",
+        "Tier classification is justified (Tier 1 items are truly launch-blocking, not nice-to-haves).",
+        "Success metrics are measurable and realistic.",
+        "Out of Scope section includes ALL REMOVED requirements with BA-validated reasons.",
+        "No feature is added that doesn't trace to VALIDATED_REQUIREMENTS.md (no scope creep).",
+        "Key decisions have clear rationale.",
+        "Risks are concrete with specific mitigations (not vague 'monitor it')."
+      ],
+      "reasonDimensions": [
+        "validated-requirements-alignment",
+        "removed-requirements-exclusion",
+        "persona-coverage",
+        "tier-justification",
+        "metrics-measurability",
+        "scope-discipline",
+        "risk-quality"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All features trace to VALIDATED requirements.",
+          "No REMOVED requirements in any Tier.",
+          "All personas covered.",
+          "Metrics measurable."
+        ],
+        "revision": [
+          "Minor gaps — a feature missing its requirement trace, a REMOVED requirement accidentally included in a Tier, metrics too vague.",
+          "Fixable."
+        ],
+        "blocked": [
+          "Fundamental misalignment — VISION includes many features not in VALIDATED_REQUIREMENTS.md, or ignores REMOVED requirements entirely."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array.",
+        "A debate_section.md file with the PM reasoning for each dimension evaluated."
+      ]
+    },
+    "revise-vision": {
+      "goal": "Revise VISION.md per PM review feedback.",
+      "taskBody": [
+        "Read the verdict and debate section from the PM review.",
+        "Apply verdict precisely. If PM flagged a REMOVED requirement appearing in a Tier, move it to Out of Scope. If PM flagged a feature without requirement trace, add the trace or remove the feature.",
+        "Ensure all corrections address the specific issues raised in the verdict."
+      ],
+      "preservationRules": [
+        "Only change sections flagged in the review feedback.",
+        "Preserve all content that was not flagged in the review.",
+        "Do not introduce new features or ideas not present in the original draft.",
+        "Do not change Tier classifications unless the review specifically requested it."
+      ],
+      "outputContract": [
+        "Updated VISION.md with all review feedback addressed.",
+        "No TODO or placeholder markers in the final output.",
+        "Unflagged sections must be identical to their previous versions."
+      ]
+    },
+    "publish-vision": {
+      "goal": "Verify and publish the finalized product vision.",
+      "taskBody": [
+        "Verify that VISION.md exists and is non-empty.",
+        "Verify that VISION.md contains all required sections (Mission Statement, Target Personas, Feature Scope, Success Metrics, Key Decisions, Out of Scope, Risks).",
+        "Copy the file to its canonical publish target.",
+        "Report pass/fail for each verification check."
+      ],
+      "outputContract": [
+        "The canonical artifact is published to its target path.",
+        "No files are modified during verification; only copied."
+      ]
+    }
+  }
+}

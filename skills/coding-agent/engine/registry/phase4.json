@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "phase": "4",
+  "name": "implementation-plan",
+  "defaultRunMode": "incremental",
+  "reviewVerdicts": [
+    "approved",
+    "revision",
+    "blocked"
+  ],
+  "verdictSchema": {
+    "requiredKeys": [
+      "checkpoint_id",
+      "verdict",
+      "summary",
+      "reasons",
+      "target_ref",
+      "next_hint"
+    ]
+  },
+  "retryBudgets": {
+    "plan-review": 3
+  },
+  "terminals": {
+    "blocked": "__BLOCKED__",
+    "complete": "__COMPLETE__",
+    "aborted": "__ABORTED__"
+  },
+  "canonicalArtifacts": [
+    {
+      "path": ".coding-agent/PLAN_OUTPUT.md",
+      "type": "file",
+      "publishable": true
+    },
+    {
+      "path": ".coding-agent/DEBATE_P4.md",
+      "type": "file",
+      "publishable": true
+    }
+  ],
+  "server": null,
+  "backbone": [
+    {
+      "id": "P4.0",
+      "name": "init-project-context",
+      "kind": "draft",
+      "role": "Coordinator",
+      "executor": "agent",
+      "instructionKey": "init-project-context",
+      "authoritativeInputs": [
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/SYSTEM_DESIGN.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P4.0/prompts-project.json"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/results/P4.0/prompts-project.json",
+          "target": ".coding-agent/phase4/prompts-project.json"
+        }
+      ],
+      "transitions": {
+        "success": "P4.S1"
+      }
+    },
+    {
+      "id": "P4.S1",
+      "name": "identify-spikes",
+      "kind": "draft",
+      "role": "Eng Lead",
+      "executor": "agent",
+      "instructionKey": "identify-spikes",
+      "authoritativeInputs": [
+        ".coding-agent/SYSTEM_DESIGN.md",
+        ".coding-agent/INTERFACE_CONTRACT.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P4.S1/spikes.json"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P4.S2"
+      }
+    },
+    {
+      "id": "P4.S2",
+      "name": "run-spikes",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "authoritativeInputs": [
+        "runs/<run_id>/results/P4.S1/spikes.json"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P4.S2/spike-results.json"
+      ],
+      "publishTargets": [],
+      "transitions": {
+        "success": "P4.1",
+        "no-spikes": "P4.1"
+      }
+    },
+    {
+      "id": "P4.1",
+      "name": "draft-plan",
+      "kind": "draft",
+      "role": "Eng Lead",
+      "executor": "agent",
+      "instructionKey": "draft-plan",
+      "authoritativeInputs": [
+        ".coding-agent/SYSTEM_DESIGN.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/VISION.md",
+        ".coding-agent/DESIGN.md",
+        "runs/<run_id>/results/P4.S2/spike-results.json"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/PLAN_OUTPUT.md"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/PLAN_OUTPUT.md",
+          "target": ".coding-agent/PLAN_OUTPUT.md"
+        }
+      ],
+      "transitions": {
+        "success": "P4.2"
+      }
+    },
+    {
+      "id": "P4.2",
+      "name": "review-plan",
+      "kind": "review",
+      "role": "QA Lead",
+      "executor": "agent",
+      "instructionKey": "review-plan",
+      "authoritativeInputs": [
+        ".coding-agent/PLAN_OUTPUT.md",
+        ".coding-agent/SYSTEM_DESIGN.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        ".coding-agent/VISION.md",
+        "runs/<run_id>/results/P4.S2/spike-results.json"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/results/P4.2/verdict.json",
+        "runs/<run_id>/results/P4.2/debate_section.md"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/DEBATE_P4.md",
+          "target": ".coding-agent/DEBATE_P4.md"
+        }
+      ],
+      "transitions": {
+        "approved": "P4.4",
+        "revision": "P4.3",
+        "blocked": "__BLOCKED__"
+      },
+      "retryBudget": 3
+    },
+    {
+      "id": "P4.3",
+      "name": "revise-plan",
+      "kind": "revise",
+      "role": "Eng Lead",
+      "executor": "agent",
+      "instructionKey": "revise-plan",
+      "authoritativeInputs": [
+        ".coding-agent/PLAN_OUTPUT.md",
+        ".coding-agent/INTERFACE_CONTRACT.md",
+        "runs/<run_id>/results/P4.2/verdict.json",
+        "runs/<run_id>/results/P4.2/debate_section.md"
+      ],
+      "outputFiles": [
+        "runs/<run_id>/work/PLAN_OUTPUT.md"
+      ],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/PLAN_OUTPUT.md",
+          "target": ".coding-agent/PLAN_OUTPUT.md"
+        }
+      ],
+      "transitions": {
+        "success": "P4.2"
+      }
+    },
+    {
+      "id": "P4.4",
+      "name": "publish-plan",
+      "kind": "verify",
+      "role": "Runner",
+      "executor": "runner",
+      "authoritativeInputs": [
+        "runs/<run_id>/work/PLAN_OUTPUT.md",
+        "runs/<run_id>/work/DEBATE_P4.md"
+      ],
+      "outputFiles": [],
+      "publishTargets": [
+        {
+          "source": "runs/<run_id>/work/PLAN_OUTPUT.md",
+          "target": ".coding-agent/PLAN_OUTPUT.md"
+        }
+      ],
+      "transitions": {
+        "success": "__COMPLETE__"
+      }
+    }
+  ]
+}

@@ -1,0 +1,354 @@
+{
+  "version": 1,
+  "phase": "2.5",
+  "description": "Phase 2.5 prompt registry: Frontend-Backend interface contract negotiation pipeline.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is blocked, stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "fe-draft-requirements": {
+      "goal": "List every page/component API data needs based on the system design.",
+      "taskBody": [
+        "Read VISION.md to identify all pages and user flows.",
+        "Read SYSTEM_DESIGN.md for the data model, tables, and fields.",
+        "Read PERSONA_RESEARCH.md for user needs and expectations.",
+        "For each page identified in VISION.md, list: components, data fields needed from the backend, user interactions that trigger API calls, and loading/error/empty states.",
+        "Group cross-cutting concerns (auth, locale, error handling, pagination) into a separate section."
+      ],
+      "requiredSections": [
+        {
+          "title": "Per-Page Requirements",
+          "mustCover": [
+            "page name",
+            "components",
+            "data fields",
+            "API interactions",
+            "states"
+          ]
+        },
+        {
+          "title": "Cross-Cutting Requirements",
+          "mustCover": [
+            "auth flow",
+            "locale switching",
+            "error handling pattern",
+            "pagination pattern"
+          ]
+        }
+      ],
+      "outputContract": [
+        "A single Markdown file written to the declared output path.",
+        "Every page from VISION.md must appear with its own subsection.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "be-challenge-fe": {
+      "goal": "Challenge the frontend requirements for completeness, feasibility, and alignment with the data model.",
+      "taskBody": [
+        "Read the frontend requirements document.",
+        "Cross-reference every data field request against SYSTEM_DESIGN.md tables and columns.",
+        "Evaluate each checklist item and record pass or fail.",
+        "Produce a verdict: approved, revision, or blocked."
+      ],
+      "checklist": [
+        "FE遗漏了哪些页面的数据需求",
+        "FE要求的字段在数据模型里是否存在",
+        "FE是否过度设计（不需要的字段/接口）",
+        "FE假设的数据shape和BE能提供的是否一致",
+        "FE是否遗漏了错误/loading/empty状态的数据需求",
+        "每个FE交互是否有对应的API mutation"
+      ],
+      "reasonDimensions": [
+        "completeness",
+        "feasibility",
+        "over-engineering",
+        "shape-alignment",
+        "state-coverage",
+        "mutation-coverage"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All checklist items pass with no gaps identified."
+        ],
+        "revision": [
+          "Fixable gaps found in field coverage, state handling, or API mapping."
+        ],
+        "blocked": [
+          "Fundamental mismatch between frontend requirements and the data model that cannot be patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: verdict, reasons (array of {dimension, pass, detail}), summary.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array."
+      ]
+    },
+    "fe-revise-requirements": {
+      "goal": "Revise frontend requirements based on backend challenge feedback.",
+      "taskBody": [
+        "Read the review verdict and the original frontend requirements document.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Do not alter sections or content that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any section that received a pass verdict.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve all page entries and component lists unless the review explicitly requests changes.",
+        "Keep the same cross-cutting patterns; only update content within them if flagged."
+      ],
+      "outputContract": [
+        "A revised Markdown file at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced."
+      ]
+    },
+    "be-draft-feasibility": {
+      "goal": "For each approved frontend requirement, specify the API endpoint, response shape, data source, and constraints.",
+      "taskBody": [
+        "Read the approved frontend requirements document.",
+        "Read SYSTEM_DESIGN.md for database tables, relationships, and service architecture.",
+        "For each page requirement, define: HTTP method + path + query params, exact JSON response shape, which DB table/service provides the data, whether data is pre-computed or on-demand, auth requirement (public/user/admin), and performance notes.",
+        "Group implementation concerns (caching, rate limiting, error codes) into a separate section."
+      ],
+      "requiredSections": [
+        {
+          "title": "Endpoint Specifications",
+          "mustCover": [
+            "method",
+            "path",
+            "query params",
+            "response JSON",
+            "auth level",
+            "data source"
+          ]
+        },
+        {
+          "title": "Implementation Notes",
+          "mustCover": [
+            "pre-computation strategy",
+            "caching",
+            "rate limiting",
+            "error codes"
+          ]
+        }
+      ],
+      "outputContract": [
+        "A single Markdown file written to the declared output path.",
+        "Every frontend requirement must have a corresponding endpoint specification.",
+        "Response JSON shapes must use code blocks with realistic example values.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "fe-challenge-be": {
+      "goal": "Challenge the backend feasibility for frontend usability, completeness, and data shape compatibility.",
+      "taskBody": [
+        "Read the backend feasibility document.",
+        "Cross-reference every endpoint against the approved frontend requirements.",
+        "Evaluate each checklist item and record pass or fail.",
+        "Produce a verdict: approved, revision, or blocked."
+      ],
+      "checklist": [
+        "Response shape能直接渲染还是FE需要大量转换",
+        "BE遗漏了FE需要的字段",
+        "分页/排序/过滤参数覆盖了FE所有filter选项",
+        "错误响应格式能让FE展示有意义的错误信息",
+        "实时性满足UI需求",
+        "所有endpoint的auth级别和browse-first策略一致"
+      ],
+      "reasonDimensions": [
+        "renderability",
+        "field-completeness",
+        "query-coverage",
+        "error-usability",
+        "realtime-adequacy",
+        "auth-consistency"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All checklist items pass; endpoints are directly consumable by the frontend."
+        ],
+        "revision": [
+          "Response shapes need adjustment or missing fields/params identified, but fixable."
+        ],
+        "blocked": [
+          "Fundamental architecture mismatch that prevents the frontend from consuming the API."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: verdict, reasons (array of {dimension, pass, detail}), summary.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array."
+      ]
+    },
+    "be-revise-feasibility": {
+      "goal": "Revise backend feasibility based on frontend challenge feedback.",
+      "taskBody": [
+        "Read the review verdict and the original backend feasibility document.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Do not alter sections or content that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any endpoint that received a pass verdict.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve all endpoint paths, methods, and auth levels unless the review explicitly requests changes.",
+        "Keep the same implementation notes; only update content within them if flagged."
+      ],
+      "outputContract": [
+        "A revised Markdown file at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced."
+      ]
+    },
+    "draft-contract": {
+      "goal": "Merge approved FE requirements and BE feasibility into a formal interface contract.",
+      "taskBody": [
+        "Read the approved frontend requirements document.",
+        "Read the approved backend feasibility document.",
+        "Read SYSTEM_DESIGN.md for data model reference.",
+        "Combine both documents into a structured contract with per-page sections.",
+        "Each section must include: endpoint spec, response JSON schema, FE consumer components, auth level, and FE-BE agreements.",
+        "Resolve any remaining ambiguities by choosing the more explicit specification."
+      ],
+      "requiredSections": [
+        {
+          "title": "Per-Page Contract",
+          "mustCover": [
+            "endpoint spec",
+            "response JSON schema",
+            "FE consumer components",
+            "auth level",
+            "FE-BE agreements"
+          ]
+        },
+        {
+          "title": "Cross-Cutting Contract",
+          "mustCover": [
+            "auth boundary",
+            "error response format",
+            "pagination contract",
+            "locale handling"
+          ]
+        }
+      ],
+      "outputContract": [
+        "A single Markdown file with ## per page and ### for endpoint details.",
+        "JSON schemas must appear in fenced code blocks.",
+        "Every page from the FE requirements must appear.",
+        "Every endpoint from the BE feasibility must appear.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "review-completeness": {
+      "goal": "Verify the interface contract covers every feature, every page, every data flow with no orphans.",
+      "taskBody": [
+        "Read the interface contract document.",
+        "Cross-reference against VISION.md for page/feature coverage.",
+        "Cross-reference against SYSTEM_DESIGN.md for data model coverage.",
+        "Evaluate each checklist item and record pass or fail.",
+        "Produce a verdict: approved, revision, or blocked."
+      ],
+      "checklist": [
+        "Every page in VISION.md has at least one API endpoint",
+        "Every endpoint has request + response schema",
+        "Every FE interactive element has corresponding API mutation",
+        "Error codes have FE-BE agreed handling",
+        "Auth boundary clear (public/protected/admin)",
+        "Every user-visible data model field has API path to FE",
+        "No orphan endpoints (every endpoint has at least one FE consumer)",
+        "No orphan FE components (every component has data source)"
+      ],
+      "reasonDimensions": [
+        "page-coverage",
+        "schema-completeness",
+        "mutation-coverage",
+        "error-handling",
+        "auth-boundary",
+        "field-visibility",
+        "no-orphan-endpoints",
+        "no-orphan-components"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All checklist items pass; the contract is complete and ready for implementation."
+        ],
+        "revision": [
+          "Gaps found in coverage or orphaned elements, but structurally fixable."
+        ],
+        "blocked": [
+          "Systemic gaps that indicate the contract needs major rework from upstream documents."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: verdict, reasons (array of {dimension, pass, detail}), summary.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array."
+      ]
+    },
+    "revise-contract": {
+      "goal": "Revise the interface contract based on QA completeness review feedback.",
+      "taskBody": [
+        "Read the review verdict and the current interface contract document.",
+        "For each failed checklist item, apply the specific fix described in the review feedback.",
+        "Do not alter sections or content that passed review.",
+        "Write the revised document to the declared output path."
+      ],
+      "preservationRules": [
+        "Do not change any page section that received a pass verdict.",
+        "Maintain the same Markdown structure and heading hierarchy.",
+        "Preserve all endpoint specs, JSON schemas, and auth levels unless the review explicitly requests changes.",
+        "Keep all cross-cutting contract terms; only update content within them if flagged."
+      ],
+      "outputContract": [
+        "A revised Markdown file at the declared output path.",
+        "Every issue raised in the review must be addressed.",
+        "No new TODO or placeholder markers introduced."
+      ]
+    },
+    "publish-contract": {
+      "goal": "Verify and publish the finalized interface contract and debate log.",
+      "taskBody": [
+        "Verify that INTERFACE_CONTRACT.md exists and is non-empty.",
+        "Verify that DEBATE_P2.5.md exists and is non-empty.",
+        "Copy both files to their canonical publish targets.",
+        "Report pass/fail for each verification check."
+      ],
+      "outputContract": [
+        "Both canonical artifacts are published to their target paths.",
+        "No files are modified during verification; only copied."
+      ]
+    }
+  }
+}

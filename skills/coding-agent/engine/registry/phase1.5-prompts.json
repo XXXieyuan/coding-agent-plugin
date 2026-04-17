@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "phase": "1.5",
+  "description": "Phase 1.5 prompt registry: Persona story validation — walk each persona through every feature to find broken user stories.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is blocked, stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Produce a complete first draft; do not leave TODO or placeholder markers.",
+      "Follow the required sections exactly; do not add or remove sections.",
+      "Cite specific evidence from authoritative inputs when making design decisions."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "revise": [
+      "Apply only the changes requested in the review feedback.",
+      "Do not introduce new ideas or deviate from the original design intent.",
+      "Preserve all content that was not flagged in the review."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "generate-stories": {
+      "goal": "For each persona in PERSONA_RESEARCH.md, construct end-to-end user stories for every feature assigned to them in VISION.md.",
+      "taskBody": [
+        "Read PERSONA_RESEARCH.md to understand each persona's background, goals, market context, and constraints.",
+        "Read VISION.md to get the full feature list with Tier assignments and persona mappings.",
+        "Read VALIDATED_REQUIREMENTS.md to see which requirements were VALIDATED vs REMOVED during BA-persona interviews. Only construct stories for VALIDATED requirements. Do not create stories for REMOVED requirements — they have already been eliminated through workflow analysis.",
+        "For EACH persona x EACH VALIDATED feature mapped to them, construct a complete user story using this template:\n\n## [Persona Name]\n### Story N: [Feature Name] (Tier [N])\n- Trigger: Why does this persona open/use this feature?\n- Action: What does the persona do?\n- Output: What does the feature produce?\n- Recipient: Who receives/consumes the output? (self, employer, system, etc.)\n- Recipient Context: Can the recipient USE the output in the target market/environment?\n- Simpler Alternative: Is there a way to achieve the same goal without this feature?\n- Verdict: VALID / BREAKS (at which step and why) / SIMPLIFIABLE (what's simpler)",
+        "Pay special attention to:\n  - WHO is the end consumer of each feature's output (not the user, but who they send it to)\n  - Whether the output makes sense in the TARGET MARKET context (e.g., Australian job market)\n  - Whether the persona's PRIMARY goal can be achieved with a simpler approach",
+        "Also check: are there persona needs described in PERSONA_RESEARCH.md that have NO feature in VISION.md? List these as 'Missing Features' at the end of each persona section."
+      ],
+      "outputContract": [
+        "Markdown file with one ## section per persona.",
+        "Every feature from VISION.md that maps to this persona must have a story.",
+        "Every story must have all 7 fields (Trigger through Verdict).",
+        "At least one story per persona should have a substantive Simpler Alternative analysis (not just 'none')."
+      ]
+    },
+    "persona-walkthrough": {
+      "goal": "Role-play each persona and validate whether the user stories are realistic and complete.",
+      "taskBody": [
+        "For EACH persona in PERSONA_STORIES.md, adopt that persona's identity:\n  - Read their background, constraints, and goals from PERSONA_RESEARCH.md\n  - Think from THEIR perspective, not as an engineer\n  - Ask: 'If I were this person, would I actually do this? Would this help me?'",
+        "For each story, validate:\n  1. 'Is this trigger realistic? Would I actually open this feature for this reason?'\n  2. 'Does the action make sense for someone with my background and tech literacy?'\n  3. 'Is the output useful to me? Can I do something with it?'\n  4. 'If I send this to someone (employer, recruiter), can THEY use it in this market?'\n  5. 'Is there an obvious simpler way I'd solve this problem in real life?'",
+        "Flag stories where:\n  - The recipient cannot use the output (e.g., Chinese letter sent to English-reading employer) -> BREAKS\n  - The persona would never actually use this feature -> BREAKS\n  - A simpler alternative exists that the persona would prefer -> SIMPLIFIABLE\n  - A persona need from PERSONA_RESEARCH.md has no feature -> MISSING",
+        "Important: don't just check format. THINK as the persona. Challenge assumptions."
+      ],
+      "checklist": [
+        "Every VALID story has a realistic trigger that matches the persona's actual job search behavior",
+        "Every story's output has an identifiable recipient who can consume it in the target market",
+        "No feature is assigned to a persona who would never use it",
+        "Features marked BREAKS have a clear explanation of WHERE the story fails",
+        "Features marked SIMPLIFIABLE have a concrete simpler alternative described",
+        "Missing features (persona needs without VISION.md coverage) are identified",
+        "Each persona's primary goal (from PERSONA_RESEARCH.md) is achievable through the VALID stories alone"
+      ],
+      "reasonDimensions": [
+        "trigger-realism",
+        "output-recipient-validity",
+        "market-context-fit",
+        "simpler-alternative-analysis",
+        "missing-feature-detection",
+        "primary-goal-achievability",
+        "persona-feature-alignment"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All personas' primary goals are achievable through VALID stories.",
+          "No BREAKS stories remain.",
+          "All SIMPLIFIABLE items have been acknowledged."
+        ],
+        "revision": [
+          "One or more stories BREAK or a persona's primary goal is not achievable.",
+          "Fixable by removing broken features and adding missing ones."
+        ],
+        "blocked": [
+          "Fundamental mismatch between personas and vision — most features don't serve any persona realistically."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail}), target_ref, next_hint.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array.",
+        "A debate_section.md file with the persona-perspective reasoning."
+      ],
+      "outputExample": {
+        "verdict": "revision",
+        "summary": "3 of 4 personas have fully valid stories. Wei Chen has 1 BREAKS story (Chinese cover letter — Australian employers read English) and 1 SIMPLIFIABLE (PDF upload — DOCX sufficient). All primary goals achievable after removing broken stories.",
+        "reasons": [
+          {
+            "dimension": "output-recipient-validity",
+            "pass": false,
+            "detail": "Wei Chen Story 5 (Chinese cover letter): output is Chinese-language document, recipient is Australian employer who reads English. Story breaks at recipient step."
+          },
+          {
+            "dimension": "simpler-alternative-analysis",
+            "pass": false,
+            "detail": "Wei Chen Story 6 (PDF upload): persona writes resume in Google Docs, can export as DOCX directly. No persona's workflow requires PDF as the only available format."
+          },
+          {
+            "dimension": "trigger-realism",
+            "pass": true,
+            "detail": "All other triggers are realistic and match persona job search behavior patterns from PERSONA_RESEARCH.md."
+          },
+          {
+            "dimension": "missing-feature-detection",
+            "pass": true,
+            "detail": "No unaddressed persona needs found. Raj Patel's qualification recognition concern is addressed by the APS classification tooltips."
+          },
+          {
+            "dimension": "primary-goal-achievability",
+            "pass": true,
+            "detail": "All 4 personas can achieve their primary goals through remaining VALID stories even after removing broken ones."
+          }
+        ],
+        "target_ref": "PERSONA_STORIES.md",
+        "next_hint": "Remove Chinese cover letter from Wei Chen's stories. Change PDF upload to DOCX-only across all personas. Regenerate affected stories."
+      }
+    },
+    "revise-stories": {
+      "goal": "Revise PERSONA_STORIES.md based on walkthrough feedback and produce VISION_AMENDMENTS.md.",
+      "taskBody": [
+        "Read the verdict and debate section from the persona walkthrough.",
+        "For BREAKS stories: mark as 'REMOVED' with reason, do NOT delete (keep for audit trail).",
+        "For SIMPLIFIABLE stories: update to the simpler version.",
+        "For MISSING features: add new story candidates (marked as 'PROPOSED').",
+        "Produce VISION_AMENDMENTS.md listing all recommended changes to VISION.md:\n  - Features to REMOVE (with persona-grounded reason)\n  - Features to MODIFY (simplify scope)\n  - Features to ADD (discovered missing needs)\n  - Tier changes (if any)"
+      ],
+      "preservationRules": [
+        "Do not modify VALID stories that passed walkthrough.",
+        "Keep REMOVED stories in the document (marked, not deleted).",
+        "Do not invent new features that no persona needs."
+      ],
+      "outputContract": [
+        "Updated PERSONA_STORIES.md with REMOVED/MODIFIED/PROPOSED markers.",
+        "VISION_AMENDMENTS.md with structured change recommendations.",
+        "No TODO or placeholder markers in the final output."
+      ]
+    },
+    "publish-stories": {
+      "goal": "Verify and publish the finalized persona stories and vision amendments.",
+      "taskBody": [
+        "Verify that PERSONA_STORIES.md exists and is non-empty.",
+        "Verify that VISION_AMENDMENTS.md exists and is non-empty.",
+        "Copy both files to their canonical publish targets.",
+        "Report pass/fail for each verification check."
+      ],
+      "outputContract": [
+        "Both canonical artifacts are published to their target paths.",
+        "No files are modified during verification; only copied."
+      ]
+    }
+  }
+}

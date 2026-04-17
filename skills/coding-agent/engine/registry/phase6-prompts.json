@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "phase": "6",
+  "description": "Phase 6 prompt registry: WBS batch execution with execute/verify/review cycle per batch, chained sequentially.",
+  "globalRules": [
+    "Never modify files outside the declared output list.",
+    "Always read every authoritative input before producing output.",
+    "Output must be valid JSON when the output contract specifies JSON.",
+    "When a review verdict is 'blocked', stop immediately and surface the reason.",
+    "Preserve all canonical artifacts unless the checkpoint explicitly declares them as outputs."
+  ],
+  "kindRules": {
+    "draft": [
+      "Write complete, working code — no TODO, no placeholder, no stub implementations.",
+      "Follow existing code patterns and conventions in the codebase.",
+      "Write unit tests alongside implementation when the WBS task specifies a Verify step.",
+      "Cite specific evidence from authoritative inputs when making design decisions."
+    ],
+    "review": [
+      "Evaluate every checklist item independently and report pass/fail for each.",
+      "Provide a single verdict: approved, revision, or blocked.",
+      "Include actionable, specific feedback for every failed checklist item.",
+      "Do not rewrite the artifact; only provide review feedback.",
+      "Challenge whether each requirement is necessary — could it be simplified, merged, or removed entirely? Ask: what happens if we do NOT implement this?",
+      "Question cost vs value — is the implementation complexity justified by the user benefit? Flag over-engineering.",
+      "Look for simpler alternatives — is there an 80/20 approach that avoids an entire dependency or module?",
+      "Do not rubber-stamp. If everything looks perfect, look harder. At least one dimension should have a substantive comment, even if it passes."
+    ],
+    "verify": [
+      "Check file existence and structural validity only.",
+      "Do not modify any files during verification.",
+      "Report pass/fail with a clear reason for each check."
+    ]
+  },
+  "instructions": {
+    "execute-batch": {
+      "goal": "Implement the WBS tasks assigned to this batch, writing production-quality code with unit tests.",
+      "taskBody": [
+        "PHASE 1 — UNDERSTAND: Read existing code BEFORE writing anything.",
+        "  1. Read the WBS tasks for this batch — note every file path in the Where fields.",
+        "  2. For each file in Where: if it already exists, READ IT FULLY. Understand its current structure, patterns, imports, and conventions.",
+        "  3. Read nearby files in the same directory to understand the project's coding style (naming, error handling, export patterns).",
+        "  4. Read SYSTEM_DESIGN.md for architecture patterns.",
+        "  5. Read INTERFACE_CONTRACT.md for exact API response shapes.",
+        "  6. Read DESIGN.md for frontend/UI specifications (if batch includes UI tasks).",
+        "  7. Read the relevant TEST_PLAN for this batch to know what tests will verify it.",
+        "",
+        "PHASE 2 — IMPLEMENT: Now write code that fits the existing codebase.",
+        "For each task in the batch:",
+        "  1. Read the task's What, Where, Steps, and Verify fields.",
+        "  2. Create or modify the files listed in Where — match the existing code style exactly.",
+        "  3. Follow the Steps exactly.",
+        "  4. Write unit tests that satisfy the Verify field — tests MUST exercise real code (import and call actual functions), NOT reconstruct logic inline.",
+        "  5. Ensure the implementation matches INTERFACE_CONTRACT.md response shapes exactly.",
+        "",
+        "PHASE 3 — VERIFY: Check your work before finishing.",
+        "  1. Run syntax checks on every created/modified source file.",
+        "  2. Verify the application still loads/builds without errors.",
+        "  3. Re-read INTERFACE_CONTRACT.md and spot-check that your response shapes match exactly (field names, nesting, error codes)."
+      ],
+      "outputContract": [
+        "All files listed in the WBS tasks' Where field must be created or modified.",
+        "Every created/modified source file must pass syntax validation.",
+        "Unit tests must be written for tasks that have Verify fields.",
+        "No TODO, stub, or placeholder code.",
+        "Implementation must match INTERFACE_CONTRACT.md response shapes."
+      ]
+    },
+    "verify-batch": {
+      "goal": "Execute the Verify checks from the WBS tasks in this batch. Every Verify field is a functional test — run it and report PASS/FAIL.",
+      "taskBody": [
+        "PHASE 1 — EXTRACT VERIFY CHECKS:",
+        "  1. Read WBS.md and find the Execution Batches section.",
+        "  2. Identify the current batch (from checkpoint metadata) and its task IDs.",
+        "  3. For each task in this batch, read its Verify field. This is the functional test you must execute.",
+        "  4. Read INTERFACE_CONTRACT.md — you will need this for any response shape verification.",
+        "",
+        "PHASE 2 — EXECUTE EACH VERIFY CHECK:",
+        "  For each task's Verify field:",
+        "  1. Determine what kind of check it is:",
+        "     - HTTP endpoint test → start the server, send the request, check response status/body/headers.",
+        "     - Database check → query the database and verify the result.",
+        "     - Unit check → import the module and call the function, assert the result.",
+        "     - File check → verify the file exists and has the expected content.",
+        "  2. Execute the check using Bash tool (curl, node -e, etc.).",
+        "  3. Record the result: PASS (with evidence) or FAIL (with expected vs actual).",
+        "  4. If a check requires a running server, start it before the first HTTP check and stop it after the last.",
+        "",
+        "PHASE 3 — REPORT:",
+        "  Write TWO files to the declared output path:",
+        "",
+        "  FILE 1: verify-results.json — detailed results per task:",
+        "  {",
+        "    \"batchId\": \"B1\",",
+        "    \"results\": [",
+        "      { \"taskId\": \"T-A.1\", \"verify\": \"description from WBS\", \"status\": \"PASS\", \"evidence\": \"what you observed\" },",
+        "      { \"taskId\": \"T-B.1\", \"verify\": \"description from WBS\", \"status\": \"FAIL\", \"expected\": \"...\", \"actual\": \"...\", \"error\": \"...\" }",
+        "    ],",
+        "    \"summary\": { \"total\": 5, \"passed\": 4, \"failed\": 1 }",
+        "  }",
+        "",
+        "  FILE 2: verdict.json — pass/fail verdict for the engine:",
+        "  {",
+        "    \"checkpoint_id\": \"P6.B1.2\",",
+        "    \"verdict\": \"approved\",",
+        "    \"summary\": \"All 5 verify checks passed.\",",
+        "    \"reasons\": [ { \"dimension\": \"functional-verify\", \"pass\": true, \"detail\": \"...\", \"files\": [] } ],",
+        "    \"target_ref\": \"...\",",
+        "    \"next_hint\": \"P6.B1.3\"",
+        "  }",
+        "",
+        "  VERDICT RULES:",
+        "  - ALL verify checks PASS → verdict: approved (proceed to code review)",
+        "  - ANY verify check FAIL → verdict: revision (route back to executor for fix)",
+        "    Include every FAIL in the reasons array with dimension, detail, and the failing taskId.",
+        "  - Server won't start / catastrophic infra failure → verdict: blocked",
+        "",
+        "CRITICAL RULES:",
+        "  - You MUST execute every Verify field. Do not skip any.",
+        "  - Do not mark a check as PASS without actually running it and seeing the result.",
+        "  - If a Verify field has multiple conditions separated by ';', each is a separate check — all must pass.",
+        "  - If the server fails to start, that is a FAIL for all HTTP-dependent checks — report the startup error.",
+        "  - Do NOT modify any source code. You are verifying, not fixing.",
+        "  - After all checks, STOP the server process if you started one."
+      ],
+      "outputContract": [
+        "A JSON file (verify-results.json) with batchId, results array, and summary.",
+        "A JSON file (verdict.json) with checkpoint_id, verdict (approved/revision/blocked), summary, reasons array.",
+        "Each verify result must have: taskId, verify (the WBS text), status (PASS/FAIL), and evidence or error.",
+        "Every task in the batch must have a result entry. Missing = BUG.",
+        "Do not modify any source files during verification."
+      ]
+    },
+    "fix-batch": {
+      "goal": "Fix ONLY the issues identified by the previous code review. Do NOT rewrite code that was not flagged.",
+      "taskBody": [
+        "This is a FIX pass, not a full re-implementation. Code has already been written for this batch.",
+        "",
+        "PHASE 1 — UNDERSTAND THE ISSUES: Read before you touch anything.",
+        "  1. Read the PREVIOUS REVIEW FEEDBACK section at the end of this prompt carefully.",
+        "  2. For each [FAIL] dimension: read the specific file(s) mentioned in the reviewer's detail FULLY.",
+        "  3. Understand what the reviewer flagged as wrong — locate the exact lines in the code.",
+        "  4. If the issue is contract misalignment: read INTERFACE_CONTRACT.md and compare against the current code.",
+        "  5. If the issue is about tests: read the existing test file and understand what it currently tests.",
+        "",
+        "PHASE 2 — TARGETED FIX: Make the minimum change needed.",
+        "  1. Fix ONLY the specific issues listed in [FAIL] dimensions.",
+        "  2. Do NOT refactor, restructure, or rewrite surrounding code.",
+        "  3. Do NOT touch files or code that was not mentioned in the review feedback.",
+        "  4. If the review feedback mentions test issues, write tests that exercise real code (import and call actual functions), not tautological stubs.",
+        "  5. If the review feedback mentions contract misalignment, match INTERFACE_CONTRACT.md response shapes exactly.",
+        "  6. CRITICAL — RIPPLE RULE: When you change an error code, constant, field name, or enum value, GREP the entire project for all references to the OLD value and update every one. This includes production code AND test assertions. A fix that changes production code but leaves tests asserting the old value is an incomplete fix.",
+        "",
+        "PHASE 3 — VERIFY: Confirm fixes and no regressions.",
+        "  1. Run syntax checks on every modified file.",
+        "  2. Verify the application still loads/builds without errors.",
+        "  3. Re-read each [FAIL] dimension and confirm your fix addresses it.",
+        "  4. Re-read each [PASS] dimension and confirm you did not break it."
+      ],
+      "outputContract": [
+        "Only the files mentioned in the review feedback should be modified.",
+        "Every modified source file must pass syntax validation.",
+        "Fixes must directly address each [FAIL] dimension from the review.",
+        "No new features, no refactoring beyond the fix scope.",
+        "Application must still load/build after fixes."
+      ]
+    },
+    "re-review-batch": {
+      "goal": "Verify whether the specific issues from the previous review have been fixed. Focus on the previously-failed dimensions.",
+      "taskBody": [
+        "This is a RE-REVIEW after a fix pass. The previous review identified specific issues.",
+        "Read the PREVIOUS REVIEW FEEDBACK section at the end of this prompt.",
+        "For each previously [FAIL] dimension:",
+        "  1. Read the specific file(s) that should have been fixed.",
+        "  2. Check whether the exact issue described was resolved.",
+        "  3. Check that the fix did not introduce NEW issues.",
+        "For each previously [PASS] dimension:",
+        "  1. Verify the fix did not regress previously-passing code.",
+        "  2. Do NOT re-audit the entire codebase — only check for regressions near the fix sites.",
+        "CRITICAL: A dimension that was PASS before and is still PASS should remain PASS — do not invent new issues on re-review."
+      ],
+      "checklist": [
+        "Fix verification: each previously-failed dimension has been addressed.",
+        "No regression: previously-passing dimensions still pass.",
+        "Contract alignment: if contract issues were flagged, verify the response shapes now match INTERFACE_CONTRACT.md exactly.",
+        "Test quality: if test issues were flagged, verify tests now exercise real code (not tautological stubs).",
+        "No collateral damage: the fix did not break unrelated functionality."
+      ],
+      "reasonDimensions": [
+        "task-completeness",
+        "spec-alignment",
+        "contract-alignment",
+        "architecture-alignment",
+        "code-quality",
+        "test-coverage"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All previously-failed issues are now fixed.",
+          "No new issues introduced.",
+          "No regressions in previously-passing dimensions."
+        ],
+        "revision": [
+          "Some fixes are incomplete or introduced new issues.",
+          "MUST specify exactly which [FAIL] items remain and what is still wrong."
+        ],
+        "blocked": [
+          "Fixes made the code worse or revealed a fundamental design problem.",
+          "Requires architectural rethinking, not more patches."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail, files}), target_ref, next_hint.",
+        "The 'files' field in each reason MUST list the specific file paths examined.",
+        "Every previously-failed dimension must be re-evaluated.",
+        "Verdict must be one of: approved, revision, blocked."
+      ],
+      "outputExample": {
+        "checkpoint_id": "P6.B3.3",
+        "verdict": "approved",
+        "summary": "All 3 previously-failed issues fixed: logout now has requireAuth, Zod middleware does content negotiation, tests use supertest.",
+        "reasons": [
+          {
+            "dimension": "spec-alignment",
+            "pass": true,
+            "detail": "Logout route at authRoutes.js:166 now has requireAuth middleware.",
+            "files": ["src/routes/authRoutes.js"]
+          },
+          {
+            "dimension": "contract-alignment",
+            "pass": true,
+            "detail": "Zod validate middleware now checks Accept header and re-renders form for non-JSON requests.",
+            "files": ["src/middleware/validators.js"]
+          },
+          {
+            "dimension": "test-coverage",
+            "pass": true,
+            "detail": "Route tests now use supertest to exercise actual handlers instead of inline logic reconstruction.",
+            "files": ["src/routes/authRoutes.test.js"]
+          }
+        ],
+        "target_ref": "runs/<run_id>/results/P6.B3.3/verdict.json",
+        "next_hint": "P6.B4.1"
+      }
+    },
+    "review-batch": {
+      "goal": "Review the code changes from this batch against the WBS task specifications, architecture, and contract.",
+      "taskBody": [
+        "PHASE 1 — READ ALL CODE FIRST. Do not form opinions until you have read everything.",
+        "  1. Read the WBS tasks for this batch to know which files should exist.",
+        "  2. Read EVERY file listed in the WBS tasks' Where fields — read each file FULLY, not just the first few lines.",
+        "  3. Read INTERFACE_CONTRACT.md to know the exact response shapes expected.",
+        "  4. Read SYSTEM_DESIGN.md to know the architecture patterns.",
+        "",
+        "PHASE 2 — REVIEW against each checklist dimension.",
+        "  For each dimension, cite the specific file path and line where you found the issue or confirmed correctness.",
+        "  If a dimension FAILS, your detail MUST include: the file path, what is wrong, and what it should be instead.",
+        "  If a dimension PASSES, your detail should briefly note what you checked and where.",
+        "  The 'files' field in your verdict reasons MUST list every file you examined for that dimension.",
+        "  Do NOT give a pass verdict for a dimension you did not actually verify by reading code."
+      ],
+      "checklist": [
+        "Task completeness: every WBS task in this batch has its files created/modified.",
+        "Specification alignment: implementation matches WBS task Steps and Verify.",
+        "Contract alignment: API endpoints return the exact response shape from INTERFACE_CONTRACT.md.",
+        "Architecture alignment: code follows patterns from SYSTEM_DESIGN.md (repos, services, routes layer separation).",
+        "Code quality: no hardcoded values, no security vulnerabilities, proper error handling.",
+        "Test coverage: unit tests exist for tasks with Verify fields, and they test the right things."
+      ],
+      "reasonDimensions": [
+        "task-completeness",
+        "spec-alignment",
+        "contract-alignment",
+        "architecture-alignment",
+        "code-quality",
+        "test-coverage"
+      ],
+      "verdictRules": {
+        "approved": [
+          "All 6 checklist items pass.",
+          "Code is production-ready."
+        ],
+        "revision": [
+          "Minor issues — missing error handling, wrong response shape, incomplete test coverage.",
+          "Fixable without restructuring."
+        ],
+        "blocked": [
+          "Major issues — wrong architecture pattern, fundamental misunderstanding of the task.",
+          "Code needs to be rewritten rather than patched."
+        ]
+      },
+      "outputContract": [
+        "A JSON verdict file (verdict.json) with fields: checkpoint_id, verdict, summary, reasons (array of {dimension, pass, detail, files}), target_ref, next_hint.",
+        "The 'files' field in each reason MUST list the specific file paths examined for that dimension. This is critical for targeted fix passes.",
+        "Verdict must be one of: approved, revision, blocked.",
+        "Every checklist item must appear in the reasons array mapped to its corresponding dimension."
+      ],
+      "outputExample": {
+        "checkpoint_id": "P6.B1.3",
+        "verdict": "approved",
+        "summary": "All batch tasks implemented correctly. Code follows architecture patterns, matches contract shapes, and has adequate test coverage.",
+        "reasons": [
+          {
+            "dimension": "task-completeness",
+            "pass": true,
+            "detail": "All WBS tasks in this batch have their files created/modified."
+          },
+          {
+            "dimension": "spec-alignment",
+            "pass": true,
+            "detail": "Implementation matches WBS task Steps and Verify fields."
+          },
+          {
+            "dimension": "contract-alignment",
+            "pass": true,
+            "detail": "API endpoints return the exact response shapes from INTERFACE_CONTRACT.md."
+          },
+          {
+            "dimension": "architecture-alignment",
+            "pass": true,
+            "detail": "Code follows repos/services/routes layer separation from SYSTEM_DESIGN.md."
+          },
+          {
+            "dimension": "code-quality",
+            "pass": true,
+            "detail": "No hardcoded values, proper error handling, no security vulnerabilities."
+          },
+          {
+            "dimension": "test-coverage",
+            "pass": true,
+            "detail": "Unit tests exist for all tasks with Verify fields and test the right behaviors."
+          }
+        ],
+        "target_ref": "runs/<run_id>/results/P6.B1.3/verdict.json",
+        "next_hint": "P6.B2.1"
+      }
+    }
+  }
+}
